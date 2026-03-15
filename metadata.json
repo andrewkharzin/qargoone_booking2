@@ -1,0 +1,5 @@
+{
+  "name": "AeroCargo Booking System",
+  "description": "A comprehensive cargo aviation booking and management dashboard featuring ULD capacity planning, volumetric weight calculation, and real-time flight tracking.",
+  "requestFramePermissions": []
+}

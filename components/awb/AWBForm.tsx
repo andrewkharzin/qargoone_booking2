@@ -1,0 +1,416 @@
+import React, { useState } from 'react';
+
+interface AWBFormProps {
+  awbNumber?: string;
+  isNew?: boolean;
+}
+
+export function AWBForm({ awbNumber = '', isNew = false }: AWBFormProps) {
+  // A standard IATA AWB has a very specific layout.
+  // We will recreate a digital version of this layout using CSS Grid.
+
+  const [formData, setFormData] = useState({
+    awbPrefix: awbNumber.split('-')[0] || '125',
+    awbSerial: awbNumber.split('-')[1] || '',
+    airportOfDeparture: 'LHR',
+    airportOfDestination: 'JFK',
+    shipperName: 'Global Logistics Ltd\n123 Cargo Way\nLondon, UK',
+    shipperAccount: '',
+    consigneeName: 'Tech Imports Inc\n456 Receiver Blvd\nNew York, NY, USA',
+    consigneeAccount: '',
+    issuingCarrierName: 'AeroCargo Airlines\nLondon Heathrow Airport',
+    agentName: 'Fast Freight Forwarders',
+    agentIataCode: '98-7 6543 21',
+    agentAccount: '',
+    routingAndDestination: 'JFK',
+    firstCarrier: 'AC',
+    currency: 'USD',
+    chgsCode: 'PP',
+    wtVal: 'P',
+    other: 'P',
+    declaredValueCarriage: 'NVD',
+    declaredValueCustoms: 'NCV',
+    handlingInformation: 'DANGEROUS GOODS AS PER ATTACHED DGD\nKEEP COOL +2 TO +8 DEG C',
+    pieces: '12',
+    grossWeight: '450.0',
+    kgLb: 'K',
+    rateClass: 'Q',
+    commodityItemNo: '8471',
+    chargeableWeight: '450.0',
+    rateCharge: '4.50',
+    total: '2025.00',
+    natureOfGoods: 'COMPUTER PARTS\nCONSOLIDATION AS PER MANIFEST',
+    signatureShipper: 'John Doe',
+    signatureCarrier: 'Jane Smith',
+    dateExecuted: '15-Mar-2026',
+    placeExecuted: 'London',
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  return (
+    <div className="bg-white text-black p-8 shadow-2xl max-w-5xl w-full mx-auto font-sans text-xs border border-slate-300 print:shadow-none print:border-none print:p-0">
+      {/* Header Row */}
+      <div className="flex justify-between items-start mb-4 border-b-2 border-black pb-2">
+        <div className="flex space-x-4">
+          <div className="font-mono text-lg font-bold">
+            <input 
+              type="text" 
+              name="awbPrefix" 
+              value={formData.awbPrefix} 
+              onChange={handleChange} 
+              className="w-12 border-b border-dashed border-slate-400 focus:outline-none focus:border-blue-500 bg-transparent" 
+              maxLength={3}
+            />
+            <span className="mx-1">-</span>
+            <input 
+              type="text" 
+              name="airportOfDeparture" 
+              value={formData.airportOfDeparture} 
+              onChange={handleChange} 
+              className="w-12 border-b border-dashed border-slate-400 focus:outline-none focus:border-blue-500 bg-transparent text-center" 
+              maxLength={3}
+            />
+            <span className="mx-1">-</span>
+            <input 
+              type="text" 
+              name="awbSerial" 
+              value={formData.awbSerial} 
+              onChange={handleChange} 
+              className="w-32 border-b border-dashed border-slate-400 focus:outline-none focus:border-blue-500 bg-transparent" 
+              maxLength={8}
+            />
+          </div>
+        </div>
+        <div className="text-right">
+          <h2 className="text-xl font-bold tracking-widest uppercase">Air Waybill</h2>
+          <p className="text-[10px] text-slate-600">Issued by</p>
+          <p className="font-bold text-sm">AeroCargo Airlines</p>
+        </div>
+      </div>
+
+      {/* Main Grid */}
+      <div className="grid grid-cols-12 gap-0 border-2 border-black">
+        
+        {/* Row 1: Shipper */}
+        <div className="col-span-6 border-r border-b border-black p-1 flex flex-col h-24">
+          <div className="flex justify-between">
+            <span className="text-[9px] font-bold">Shipper's Name and Address</span>
+            <span className="text-[9px]">Shipper's Account Number</span>
+          </div>
+          <div className="flex-1 flex mt-1">
+            <textarea 
+              name="shipperName" 
+              value={formData.shipperName} 
+              onChange={handleChange} 
+              className="flex-1 resize-none focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+            <input 
+              type="text" 
+              name="shipperAccount" 
+              value={formData.shipperAccount} 
+              onChange={handleChange} 
+              className="w-24 border-l border-slate-200 pl-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+        </div>
+        <div className="col-span-6 border-b border-black p-1 text-[9px]">
+          <p>Not negotiable</p>
+          <h3 className="font-bold text-sm my-1 uppercase">Air Waybill</h3>
+          <p className="text-[8px] leading-tight text-slate-600">
+            Issued by AeroCargo Airlines. Copies 1, 2 and 3 of this Air Waybill are originals and have the same validity.
+            It is agreed that the goods described herein are accepted in apparent good order and condition (except as noted) for carriage SUBJECT TO THE CONDITIONS OF CONTRACT ON THE REVERSE HEREOF.
+          </p>
+        </div>
+
+        {/* Row 2: Consignee */}
+        <div className="col-span-6 border-r border-b border-black p-1 flex flex-col h-24">
+          <div className="flex justify-between">
+            <span className="text-[9px] font-bold">Consignee's Name and Address</span>
+            <span className="text-[9px]">Consignee's Account Number</span>
+          </div>
+          <div className="flex-1 flex mt-1">
+            <textarea 
+              name="consigneeName" 
+              value={formData.consigneeName} 
+              onChange={handleChange} 
+              className="flex-1 resize-none focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+            <input 
+              type="text" 
+              name="consigneeAccount" 
+              value={formData.consigneeAccount} 
+              onChange={handleChange} 
+              className="w-24 border-l border-slate-200 pl-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+        </div>
+        <div className="col-span-6 border-b border-black p-1 flex flex-col">
+          <span className="text-[9px] font-bold">Issuing Carrier's Agent Name and City</span>
+          <textarea 
+            name="issuingCarrierName" 
+            value={formData.issuingCarrierName} 
+            onChange={handleChange} 
+            className="flex-1 resize-none mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+          />
+        </div>
+
+        {/* Row 3: Agent details */}
+        <div className="col-span-6 border-r border-b border-black grid grid-cols-2">
+          <div className="border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">Agent's IATA Code</span>
+            <input 
+              type="text" 
+              name="agentIataCode" 
+              value={formData.agentIataCode} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+          <div className="p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">Account No.</span>
+            <input 
+              type="text" 
+              name="agentAccount" 
+              value={formData.agentAccount} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+        </div>
+        <div className="col-span-6 border-b border-black p-1 flex flex-col h-12">
+          <span className="text-[9px] font-bold">Accounting Information</span>
+          <textarea className="flex-1 resize-none mt-1 focus:outline-none focus:bg-blue-50 bg-transparent" />
+        </div>
+
+        {/* Row 4: Routing */}
+        <div className="col-span-6 border-r border-b border-black grid grid-cols-12">
+          <div className="col-span-4 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">Airport of Departure</span>
+            <input 
+              type="text" 
+              name="airportOfDeparture" 
+              value={formData.airportOfDeparture} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+          <div className="col-span-8 p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">Requested Routing</span>
+            <input 
+              type="text" 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+        </div>
+        <div className="col-span-6 border-b border-black grid grid-cols-12">
+          <div className="col-span-2 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">To</span>
+            <input 
+              type="text" 
+              name="routingAndDestination" 
+              value={formData.routingAndDestination} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+          <div className="col-span-2 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">By First Carrier</span>
+            <input 
+              type="text" 
+              name="firstCarrier" 
+              value={formData.firstCarrier} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+          <div className="col-span-2 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">To</span>
+            <input type="text" className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+          <div className="col-span-2 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">By</span>
+            <input type="text" className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+          <div className="col-span-2 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">To</span>
+            <input type="text" className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+          <div className="col-span-2 p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">By</span>
+            <input type="text" className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+        </div>
+
+        {/* Row 5: Currency & Values */}
+        <div className="col-span-6 border-r border-b border-black grid grid-cols-12">
+          <div className="col-span-2 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">Currency</span>
+            <input 
+              type="text" 
+              name="currency" 
+              value={formData.currency} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent text-center"
+            />
+          </div>
+          <div className="col-span-2 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">CHGS Code</span>
+            <input 
+              type="text" 
+              name="chgsCode" 
+              value={formData.chgsCode} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent text-center"
+            />
+          </div>
+          <div className="col-span-2 border-r border-black p-1 flex flex-col h-12 text-center">
+            <span className="text-[9px] font-bold">WT/VAL</span>
+            <div className="flex flex-1 mt-1">
+              <div className="flex-1 border-r border-slate-300 flex items-center justify-center">
+                <input type="text" name="wtVal" value={formData.wtVal === 'P' ? 'P' : ''} readOnly className="w-full text-center bg-transparent focus:outline-none" />
+              </div>
+              <div className="flex-1 flex items-center justify-center">
+                <input type="text" name="wtVal" value={formData.wtVal === 'C' ? 'C' : ''} readOnly className="w-full text-center bg-transparent focus:outline-none" />
+              </div>
+            </div>
+          </div>
+          <div className="col-span-2 border-r border-black p-1 flex flex-col h-12 text-center">
+            <span className="text-[9px] font-bold">Other</span>
+            <div className="flex flex-1 mt-1">
+              <div className="flex-1 border-r border-slate-300 flex items-center justify-center">
+                <input type="text" name="other" value={formData.other === 'P' ? 'P' : ''} readOnly className="w-full text-center bg-transparent focus:outline-none" />
+              </div>
+              <div className="flex-1 flex items-center justify-center">
+                <input type="text" name="other" value={formData.other === 'C' ? 'C' : ''} readOnly className="w-full text-center bg-transparent focus:outline-none" />
+              </div>
+            </div>
+          </div>
+          <div className="col-span-4 p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">Declared Value for Carriage</span>
+            <input 
+              type="text" 
+              name="declaredValueCarriage" 
+              value={formData.declaredValueCarriage} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+        </div>
+        <div className="col-span-6 border-b border-black grid grid-cols-12">
+          <div className="col-span-4 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">Declared Value for Customs</span>
+            <input 
+              type="text" 
+              name="declaredValueCustoms" 
+              value={formData.declaredValueCustoms} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+          <div className="col-span-4 border-r border-black p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">Airport of Destination</span>
+            <input 
+              type="text" 
+              name="airportOfDestination" 
+              value={formData.airportOfDestination} 
+              onChange={handleChange} 
+              className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+            />
+          </div>
+          <div className="col-span-4 p-1 flex flex-col h-12">
+            <span className="text-[9px] font-bold">Flight/Date</span>
+            <input type="text" className="flex-1 mt-1 focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+        </div>
+
+        {/* Row 6: Handling Info */}
+        <div className="col-span-12 border-b border-black p-1 flex flex-col h-16">
+          <span className="text-[9px] font-bold">Handling Information</span>
+          <textarea 
+            name="handlingInformation" 
+            value={formData.handlingInformation} 
+            onChange={handleChange} 
+            className="flex-1 resize-none mt-1 focus:outline-none focus:bg-blue-50 bg-transparent font-mono"
+          />
+        </div>
+
+        {/* Row 7: Cargo Details Header */}
+        <div className="col-span-12 border-b-2 border-black grid grid-cols-12 text-center bg-slate-50">
+          <div className="col-span-1 border-r border-black p-1"><span className="text-[9px] font-bold">No. of Pieces RCP</span></div>
+          <div className="col-span-2 border-r border-black p-1"><span className="text-[9px] font-bold">Gross Weight</span></div>
+          <div className="col-span-1 border-r border-black p-1"><span className="text-[9px] font-bold">kg lb</span></div>
+          <div className="col-span-1 border-r border-black p-1">
+            <span className="text-[9px] font-bold">Rate Class</span>
+            <div className="border-t border-black mt-1 text-[8px]">Commodity Item No.</div>
+          </div>
+          <div className="col-span-2 border-r border-black p-1"><span className="text-[9px] font-bold">Chargeable Weight</span></div>
+          <div className="col-span-2 border-r border-black p-1"><span className="text-[9px] font-bold">Rate / Charge</span></div>
+          <div className="col-span-3 p-1"><span className="text-[9px] font-bold">Total / Nature and Quantity of Goods (incl. Dimensions or Volume)</span></div>
+        </div>
+
+        {/* Row 8: Cargo Details Body */}
+        <div className="col-span-12 border-b-2 border-black grid grid-cols-12 h-48">
+          <div className="col-span-1 border-r border-black p-1">
+            <textarea name="pieces" value={formData.pieces} onChange={handleChange} className="w-full h-full resize-none text-center focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+          <div className="col-span-2 border-r border-black p-1">
+            <textarea name="grossWeight" value={formData.grossWeight} onChange={handleChange} className="w-full h-full resize-none text-right focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+          <div className="col-span-1 border-r border-black p-1">
+            <textarea name="kgLb" value={formData.kgLb} onChange={handleChange} className="w-full h-full resize-none text-center focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+          <div className="col-span-1 border-r border-black p-1 flex flex-col">
+            <input type="text" name="rateClass" value={formData.rateClass} onChange={handleChange} className="w-full text-center focus:outline-none focus:bg-blue-50 bg-transparent mb-1" />
+            <textarea name="commodityItemNo" value={formData.commodityItemNo} onChange={handleChange} className="w-full flex-1 resize-none text-center focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+          <div className="col-span-2 border-r border-black p-1">
+            <textarea name="chargeableWeight" value={formData.chargeableWeight} onChange={handleChange} className="w-full h-full resize-none text-right focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+          <div className="col-span-2 border-r border-black p-1">
+            <textarea name="rateCharge" value={formData.rateCharge} onChange={handleChange} className="w-full h-full resize-none text-right focus:outline-none focus:bg-blue-50 bg-transparent" />
+          </div>
+          <div className="col-span-3 p-1 flex flex-col">
+            <input type="text" name="total" value={formData.total} onChange={handleChange} className="w-full text-right font-bold focus:outline-none focus:bg-blue-50 bg-transparent mb-2" />
+            <textarea name="natureOfGoods" value={formData.natureOfGoods} onChange={handleChange} className="w-full flex-1 resize-none focus:outline-none focus:bg-blue-50 bg-transparent font-mono" />
+          </div>
+        </div>
+
+        {/* Row 9: Footer Signatures */}
+        <div className="col-span-12 grid grid-cols-12">
+          <div className="col-span-6 border-r border-black p-2 flex flex-col justify-end h-24">
+            <p className="text-[8px] text-slate-600 mb-4">
+              Shipper certifies that the particulars on the face hereof are correct and that insofar as any part of the consignment contains dangerous goods, such part is properly described by name and is in proper condition for carriage by air according to the applicable Dangerous Goods Regulations.
+            </p>
+            <div className="border-b border-black border-dashed w-full mb-1">
+              <input type="text" name="signatureShipper" value={formData.signatureShipper} onChange={handleChange} className="w-full text-center font-cursive text-sm focus:outline-none focus:bg-blue-50 bg-transparent" />
+            </div>
+            <span className="text-[9px] font-bold text-center">Signature of Shipper or his Agent</span>
+          </div>
+          <div className="col-span-6 p-2 flex flex-col justify-end h-24">
+            <div className="flex space-x-2 mb-1">
+              <div className="flex-1 border-b border-black border-dashed">
+                <input type="text" name="dateExecuted" value={formData.dateExecuted} onChange={handleChange} className="w-full text-center focus:outline-none focus:bg-blue-50 bg-transparent" />
+              </div>
+              <div className="flex-1 border-b border-black border-dashed">
+                <input type="text" name="placeExecuted" value={formData.placeExecuted} onChange={handleChange} className="w-full text-center focus:outline-none focus:bg-blue-50 bg-transparent" />
+              </div>
+              <div className="flex-1 border-b border-black border-dashed">
+                <input type="text" name="signatureCarrier" value={formData.signatureCarrier} onChange={handleChange} className="w-full text-center font-cursive text-sm focus:outline-none focus:bg-blue-50 bg-transparent" />
+              </div>
+            </div>
+            <div className="flex space-x-2">
+              <span className="flex-1 text-[9px] font-bold text-center">Executed on (date)</span>
+              <span className="flex-1 text-[9px] font-bold text-center">at (place)</span>
+              <span className="flex-1 text-[9px] font-bold text-center">Signature of Issuing Carrier or its Agent</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
