@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css'; // Global styles
 import { AppLayout } from '@/components/layout/AppLayout';
 import { BookingProvider } from '@/components/context/BookingContext';
+import { PartyProvider } from '@/components/context/PartyContext';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -23,9 +24,11 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="font-sans antialiased" suppressHydrationWarning>
-        <BookingProvider>
-          <AppLayout>{children}</AppLayout>
-        </BookingProvider>
+        <PartyProvider>
+          <BookingProvider>
+            <AppLayout>{children}</AppLayout>
+          </BookingProvider>
+        </PartyProvider>
       </body>
     </html>
   );

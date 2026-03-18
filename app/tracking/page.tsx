@@ -90,7 +90,7 @@ export default function TrackingPage() {
         <div className="bg-rose-50 border border-rose-200 rounded-xl p-8 text-center">
           <AlertTriangle className="w-12 h-12 text-rose-400 mx-auto mb-3" />
           <h3 className="text-lg font-bold text-rose-900">AWB Not Found</h3>
-          <p className="text-rose-700 mt-1">We couldn't find any records for AWB {searchedAwb}. Please check the number and try again.</p>
+          <p className="text-rose-700 mt-1">We couldn&apos;t find any records for AWB {searchedAwb}. Please check the number and try again.</p>
         </div>
       )}
 
@@ -155,8 +155,9 @@ export default function TrackingPage() {
             
             <div className="relative border-l-2 border-slate-700 ml-6 space-y-8 z-10">
               {booking.events.slice().reverse().map((event, index) => {
-                // Generate a fake hash for visual effect
-                const fakeHash = `0x${Math.random().toString(16).substring(2, 10)}${Math.random().toString(16).substring(2, 10)}...${Math.random().toString(16).substring(2, 6)}`;
+                // Generate a fake hash for visual effect deterministically
+                const hashBase = event.id.replace(/\D/g, '').padEnd(16, '0');
+                const fakeHash = `0x${hashBase.substring(0, 8)}${hashBase.substring(8, 16)}...${hashBase.substring(12, 16)}`;
                 
                 return (
                   <div key={event.id} className="relative pl-8 group">
@@ -199,7 +200,7 @@ export default function TrackingPage() {
                         
                         <div className="inline-flex items-center px-3 py-1 rounded-md text-xs font-mono text-slate-400 bg-slate-900/50 border border-slate-700/50">
                           <Box className="w-3 h-3 mr-1.5 text-slate-500" />
-                          Block: {Math.floor(Math.random() * 1000000) + 15000000}
+                          Block: {15000000 + parseInt(event.id.replace(/\D/g, '').substring(0, 6) || '0')}
                         </div>
                       </div>
                     </div>

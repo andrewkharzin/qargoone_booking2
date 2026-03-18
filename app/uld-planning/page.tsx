@@ -67,6 +67,7 @@ export default function UldPlanningPage() {
   const [unpackedBoxes, setUnpackedBoxes] = useState<any[]>([]);
   const [currentWeight, setCurrentWeight] = useState(0);
   const [currentVolume, setCurrentVolume] = useState(0);
+  const [viewMode, setViewMode] = useState<'wireframe' | 'solid' | 'realistic'>('solid');
 
   const [customUlds, setCustomUlds] = useState<ULD[]>([]);
   const [showCustomUld, setShowCustomUld] = useState(false);
@@ -126,13 +127,7 @@ export default function UldPlanningPage() {
     if (item.fragile) return '#f97316'; // Orange for Fragile
     if (!item.stackable) return '#eab308'; // Yellow for Non-stackable
     
-    // Generate a consistent color based on the label string for standard boxes
-    let hash = 0;
-    for (let i = 0; i < item.label.length; i++) {
-      hash = item.label.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const h = Math.abs(hash) % 360;
-    return `hsl(${h}, 70%, 50%)`;
+    return '#94a3b8'; // Slate-400 for Standard Cargo
   };
 
   const handlePack = () => {
@@ -343,6 +338,26 @@ export default function UldPlanningPage() {
         </div>
         
         <div className="flex space-x-3">
+          <div className="flex items-center bg-white border border-slate-200 rounded-lg p-1 shadow-sm">
+            <button 
+              onClick={() => setViewMode('wireframe')} 
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === 'wireframe' ? 'bg-slate-100 text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              Wireframe
+            </button>
+            <button 
+              onClick={() => setViewMode('solid')} 
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === 'solid' ? 'bg-slate-100 text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              Solid
+            </button>
+            <button 
+              onClick={() => setViewMode('realistic')} 
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === 'realistic' ? 'bg-slate-100 text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              Realistic
+            </button>
+          </div>
           <button onClick={handlePack} className="flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-indigo-700 shadow-sm transition-colors">
             <Box className="w-4 h-4 mr-2" />
             Auto-Pack Estimate
@@ -423,6 +438,20 @@ export default function UldPlanningPage() {
                       </div>
                     </div>
                   )}
+                </div>
+
+                <hr className="border-slate-200" />
+
+                {/* Predefined Packages */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Predefined Packages</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={() => setFormData({ label: 'Standard Box', shape: 'box', l: 60, w: 40, h: 40, diameter: 40, weight: 25, qty: 1, stackable: true, fragile: false, dgr: false })} className="text-xs py-1.5 px-2 bg-slate-100 border border-slate-200 rounded hover:bg-slate-200 text-left truncate">📦 Standard Box</button>
+                    <button onClick={() => setFormData({ label: 'Euro Pallet', shape: 'box', l: 120, w: 80, h: 100, diameter: 40, weight: 300, qty: 1, stackable: false, fragile: false, dgr: false })} className="text-xs py-1.5 px-2 bg-slate-100 border border-slate-200 rounded hover:bg-slate-200 text-left truncate">🏗️ Euro Pallet</button>
+                    <button onClick={() => setFormData({ label: 'Liquid Drum', shape: 'cylinder', l: 60, w: 60, h: 90, diameter: 60, weight: 200, qty: 1, stackable: false, fragile: false, dgr: true })} className="text-xs py-1.5 px-2 bg-slate-100 border border-slate-200 rounded hover:bg-slate-200 text-left truncate">🛢️ Liquid Drum</button>
+                    <button onClick={() => setFormData({ label: 'Odd-size Crate', shape: 'box', l: 150, w: 50, h: 80, diameter: 40, weight: 150, qty: 1, stackable: true, fragile: true, dgr: false })} className="text-xs py-1.5 px-2 bg-slate-100 border border-slate-200 rounded hover:bg-slate-200 text-left truncate">🪵 Odd-size Crate</button>
+                    <button onClick={() => setFormData({ label: 'Temp Controlled', shape: 'box', l: 80, w: 60, h: 60, diameter: 40, weight: 80, qty: 1, stackable: true, fragile: true, dgr: false })} className="text-xs py-1.5 px-2 bg-slate-100 border border-slate-200 rounded hover:bg-slate-200 text-left truncate">❄️ Temp Controlled</button>
+                  </div>
                 </div>
 
                 <hr className="border-slate-200" />
@@ -558,37 +587,73 @@ export default function UldPlanningPage() {
                     <Box className="w-4 h-4 mr-2 text-indigo-600" />
                     3D Load Visualization
                   </h2>
-                  <div className="flex space-x-4 text-xs font-medium">
-                    <span className="flex items-center"><span className="w-3 h-3 bg-slate-400 mr-1 rounded-sm"></span> Standard</span>
-                    <span className="flex items-center"><span className="w-3 h-3 bg-yellow-500 mr-1 rounded-sm"></span> Non-Stackable</span>
-                    <span className="flex items-center"><span className="w-3 h-3 bg-orange-500 mr-1 rounded-sm"></span> Fragile</span>
-                    <span className="flex items-center"><span className="w-3 h-3 bg-rose-500 mr-1 rounded-sm"></span> DGR</span>
-                  </div>
                 </div>
                 
-                <div className="flex-1 relative p-4 bg-slate-900 flex">
-                  <div className="flex-1">
+                <div className="flex-1 relative bg-slate-900 flex">
+                  <div className="flex-1 relative">
                     <style dangerouslySetInnerHTML={{__html: `.transform-style-3d { transform-style: preserve-3d; }`}} />
-                    <ThreeDUldVisualizer boxes={packedBoxes} uld={selectedUld} />
-                  </div>
-                  
-                  {/* Unpacked Warning Panel */}
-                  {unpackedBoxes.length > 0 && (
-                    <div className="absolute top-4 right-4 w-64 bg-white/95 backdrop-blur rounded-lg border border-rose-200 shadow-lg p-4 z-20">
-                      <div className="flex items-center text-rose-600 font-bold mb-2">
-                        <AlertTriangle className="w-4 h-4 mr-2" />
-                        {unpackedBoxes.length} Items Did Not Fit
-                      </div>
-                      <p className="text-xs text-slate-600 mb-2">These items exceed weight, volume, or contour limits.</p>
-                      <div className="max-h-32 overflow-y-auto space-y-1">
-                        {unpackedBoxes.map((item, i) => (
-                          <div key={i} className="text-xs bg-rose-50 text-rose-800 px-2 py-1 rounded">
-                            {item.label} ({item.weight}kg)
-                          </div>
-                        ))}
+                    <ThreeDUldVisualizer boxes={packedBoxes} uld={selectedUld} viewMode={viewMode} />
+
+                    {/* Load Legend Overlay */}
+                    <div className="absolute bottom-4 left-4 bg-slate-800/80 backdrop-blur-sm border border-slate-700 p-3 rounded-lg shadow-lg z-20">
+                      <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Load Legend</h4>
+                      <div className="flex flex-col space-y-2 text-xs font-medium text-slate-200">
+                        <span className="flex items-center"><span className="w-3 h-3 bg-slate-400 mr-2 rounded-sm border border-slate-600"></span> Standard Cargo</span>
+                        <span className="flex items-center"><span className="w-3 h-3 bg-yellow-500 mr-2 rounded-sm border border-yellow-600"></span> Non-Stackable</span>
+                        <span className="flex items-center"><span className="w-3 h-3 bg-orange-500 mr-2 rounded-sm border border-orange-600"></span> Fragile</span>
+                        <span className="flex items-center"><span className="w-3 h-3 bg-rose-500 mr-2 rounded-sm border border-rose-600"></span> DGR (Dangerous Goods)</span>
                       </div>
                     </div>
-                  )}
+                    
+                    {/* Unpacked Warning Panel */}
+                    {unpackedBoxes.length > 0 && (
+                      <div className="absolute top-4 right-4 w-64 bg-white/95 backdrop-blur rounded-lg border border-rose-200 shadow-lg p-4 z-20">
+                        <div className="flex items-center text-rose-600 font-bold mb-2">
+                          <AlertTriangle className="w-4 h-4 mr-2" />
+                          {unpackedBoxes.length} Items Did Not Fit
+                        </div>
+                        <p className="text-xs text-slate-600 mb-2">These items exceed weight, volume, or contour limits.</p>
+                        <div className="max-h-32 overflow-y-auto space-y-1">
+                          {unpackedBoxes.map((item, i) => (
+                            <div key={i} className="text-xs bg-rose-50 text-rose-800 px-2 py-1 rounded">
+                              {item.label} ({item.weight}kg)
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Package Manifest Sidebar */}
+                  <div className="w-64 bg-slate-800 border-l border-slate-700 flex flex-col text-slate-200 z-10">
+                    <div className="p-3 border-b border-slate-700 font-semibold flex items-center justify-between">
+                      <span>Package Manifest</span>
+                      <span className="text-xs bg-slate-700 px-2 py-1 rounded">{packedBoxes.length} Items</span>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-2 space-y-2">
+                      {packedBoxes.map((box, i) => (
+                        <div key={i} className="bg-slate-700/50 p-2 rounded border border-slate-600/50 text-xs">
+                          <div className="font-bold mb-1 flex justify-between">
+                            <span>{box.label}</span>
+                            <span className="text-slate-400">{box.weight}kg</span>
+                          </div>
+                          <div className="text-slate-400">
+                            {box.l}x{box.w}x{box.h} cm
+                          </div>
+                          <div className="mt-1 flex gap-1">
+                            {box.dgr && <span className="bg-rose-500/20 text-rose-300 px-1 rounded">DGR</span>}
+                            {box.fragile && <span className="bg-orange-500/20 text-orange-300 px-1 rounded">FRG</span>}
+                            {!box.stackable && <span className="bg-yellow-500/20 text-yellow-300 px-1 rounded">NST</span>}
+                          </div>
+                        </div>
+                      ))}
+                      {packedBoxes.length === 0 && (
+                        <div className="text-center text-slate-500 py-4">
+                          No items packed yet.
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

@@ -17,7 +17,7 @@ export function TopNavigation() {
           <NavItem href="/flights" icon={<Plane size={16} />} label="Flights" active={pathname === '/flights'} />
           <NavItem href="/uld-planning" icon={<Box size={16} />} label="ULD Planning" badge="3D" active={pathname === '/uld-planning'} />
           <NavItem href="/awb" icon={<FileText size={16} />} label="AWB" active={pathname === '/awb'} />
-          <NavItem href="#" icon={<Users size={16} />} label="Participants" />
+          <NavItem href="/parties" icon={<Users size={16} />} label="Parties" active={pathname === '/parties'} />
           <NavItem href="#" icon={<Calendar size={16} />} label="Schedule" />
           <NavItem href="#" icon={<BarChart3 size={16} />} label="Reports" />
         </nav>

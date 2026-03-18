@@ -8,7 +8,7 @@ export function DGDForm({ data }: DGDFormProps) {
   return (
     <div className="bg-white text-black p-6 w-full max-w-5xl mx-auto font-sans text-xs dgd-border print:shadow-none print:p-4">
       <div className="text-center mb-2">
-        <h1 className="text-xl font-bold tracking-wide uppercase">Shipper's Declaration for Dangerous Goods</h1>
+        <h1 className="text-xl font-bold tracking-wide uppercase">Shipper&apos;s Declaration for Dangerous Goods</h1>
       </div>
 
       <div className="grid grid-cols-12 border-2 border-black">
@@ -48,7 +48,7 @@ export function DGDForm({ data }: DGDFormProps) {
             </div>
           </div>
           <div className="border-b-2 border-black p-2 h-12">
-            <span className="font-bold block">Shipper's Reference Number</span>
+            <span className="font-bold block">Shipper&apos;s Reference Number</span>
             <span>{data.reference || 'REF-998877'}</span>
           </div>
           <div className="border-b-2 border-black p-2 flex-1 text-rose-700 font-bold text-[10px] leading-tight">

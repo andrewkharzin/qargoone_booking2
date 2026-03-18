@@ -5,6 +5,7 @@ import * as THREE from 'three';
 
 export interface Box3D {
   id: string;
+  l?: number;
   w: number;
   h: number;
   d: number;
@@ -13,6 +14,7 @@ export interface Box3D {
   z: number;
   color: string;
   label: string;
+  weight?: number;
   fragile?: boolean;
   dgr?: boolean;
   stackable?: boolean;
@@ -92,7 +94,7 @@ function getUldShape(uld: ULD) {
   return shape;
 }
 
-function ULDModel({ uld }: { uld: ULD }) {
+function ULDModel({ uld, viewMode }: { uld: ULD, viewMode: 'wireframe' | 'solid' | 'realistic' }) {
   const shape = useMemo(() => getUldShape(uld), [uld]);
   
   const w = uld.w / 100;
@@ -104,7 +106,13 @@ function ULDModel({ uld }: { uld: ULD }) {
       <group>
         <mesh position={[0, 0.025, 0]} receiveShadow>
           <boxGeometry args={[w, 0.05, d]} />
-          <meshStandardMaterial color="#334155" />
+          {viewMode === 'wireframe' ? (
+            <meshBasicMaterial color="#334155" wireframe />
+          ) : viewMode === 'realistic' ? (
+            <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.2} />
+          ) : (
+            <meshStandardMaterial color="#334155" />
+          )}
         </mesh>
         <mesh position={[0, h / 2, 0]}>
           <boxGeometry args={[w, h, d]} />
@@ -118,22 +126,36 @@ function ULDModel({ uld }: { uld: ULD }) {
     <group position={[-w / 2, 0, -d / 2]}>
       <mesh castShadow receiveShadow>
         <extrudeGeometry args={[shape, { depth: d, bevelEnabled: false }]} />
-        <meshStandardMaterial 
-          color="#1e40af" 
-          metalness={0.4} 
-          roughness={0.5} 
-          transparent 
-          opacity={0.25} 
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-        <Edges color="#3b82f6" threshold={15} />
+        {viewMode === 'wireframe' ? (
+          <meshBasicMaterial color="#3b82f6" wireframe />
+        ) : viewMode === 'realistic' ? (
+          <meshStandardMaterial 
+            color="#e2e8f0" 
+            metalness={0.9} 
+            roughness={0.1} 
+            transparent 
+            opacity={0.4} 
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        ) : (
+          <meshStandardMaterial 
+            color="#1e40af" 
+            metalness={0.4} 
+            roughness={0.5} 
+            transparent 
+            opacity={0.25} 
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        )}
+        {viewMode !== 'wireframe' && <Edges color="#3b82f6" threshold={15} />}
       </mesh>
     </group>
   );
 }
 
-function CargoBox({ box, uld }: { box: Box3D, uld: ULD }) {
+function CargoBox({ box, uld, viewMode }: { box: Box3D, uld: ULD, viewMode: 'wireframe' | 'solid' | 'realistic' }) {
   const w = box.w / 100;
   const h = box.h / 100;
   const d = box.d / 100;
@@ -158,8 +180,13 @@ function CargoBox({ box, uld }: { box: Box3D, uld: ULD }) {
       ) : (
         <boxGeometry args={[w, h, d]} />
       )}
-      <meshStandardMaterial color={box.color} roughness={0.6} metalness={0.1} />
-      {!isCylinder && <Edges color="black" opacity={0.3} transparent />}
+      <meshStandardMaterial 
+        color={box.color} 
+        roughness={viewMode === 'realistic' ? 0.2 : 0.6} 
+        metalness={viewMode === 'realistic' ? 0.8 : 0.1} 
+        wireframe={viewMode === 'wireframe'}
+      />
+      {!isCylinder && viewMode !== 'wireframe' && <Edges color="black" opacity={0.3} transparent />}
       
       {/* Front Label */}
       <Text 
@@ -204,10 +231,12 @@ function CargoBox({ box, uld }: { box: Box3D, uld: ULD }) {
 
 export function ThreeDUldVisualizer({ 
   boxes = [], 
-  uld 
+  uld,
+  viewMode = 'solid'
 }: { 
   boxes?: Box3D[], 
-  uld: ULD 
+  uld: ULD,
+  viewMode?: 'wireframe' | 'solid' | 'realistic'
 }) {
   return (
     <div className="w-full h-full min-h-[500px] bg-slate-900 rounded-xl overflow-hidden relative">
@@ -251,9 +280,9 @@ export function ThreeDUldVisualizer({
           fadeStrength={1}
         />
 
-        <ULDModel uld={uld} />
+        <ULDModel uld={uld} viewMode={viewMode} />
         {boxes.map(b => (
-          <CargoBox key={b.id} box={b} uld={uld} />
+          <CargoBox key={b.id} box={b} uld={uld} viewMode={viewMode} />
         ))}
       </Canvas>
     </div>

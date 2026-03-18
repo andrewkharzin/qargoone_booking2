@@ -14,7 +14,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     setMounted(true);
     const saved = localStorage.getItem('layoutMode');
     if (saved === 'sidebar' || saved === 'header') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLayoutMode(saved);
     }
   }, []);

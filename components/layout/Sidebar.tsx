@@ -24,7 +24,7 @@ export function Sidebar() {
           <SidebarItem href="/awb" icon={<FileText size={18} />} label="AWB Management" active={pathname === '/awb'} />
           <SidebarItem href="/agent" icon={<Briefcase size={18} />} label="Agent Portal" active={pathname === '/agent'} />
           <SidebarItem href="/tracking" icon={<Activity size={18} />} label="AWB Tracking" active={pathname === '/tracking'} />
-          <SidebarItem href="#" icon={<Users size={18} />} label="Participants" />
+          <SidebarItem href="/parties" icon={<Users size={18} />} label="Parties" active={pathname === '/parties'} />
           <SidebarItem href="#" icon={<Calendar size={18} />} label="Schedule" />
           <SidebarItem href="#" icon={<BarChart3 size={18} />} label="Reports" />
         </nav>

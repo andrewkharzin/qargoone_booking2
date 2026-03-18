@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-export type IATAStatus = 'DRAFT' | 'NN' | 'KK' | 'XX' | 'UU' | 'PENDING_USER';
+export type IATAStatus = 'DRAFT' | 'NN' | 'FMA' | 'FNA' | 'FOH' | 'RCS' | 'KK' | 'XX' | 'UU' | 'PENDING_USER';
 
 export interface TrackingEvent {
   id: string;
@@ -19,25 +19,47 @@ export interface BookingData {
   flight: string;
   firstCarrier: string;
   shipperName: string;
+  shipperAddress?: string;
+  shipperAccount?: string;
   consigneeName: string;
+  consigneeAddress?: string;
+  consigneeAccount?: string;
   agentName: string;
   agentIataCode: string;
   accountingInfo: string;
   pieces: number;
   weight: number;
+  volume?: number;
   natureOfGoods: string;
   currency: string;
   declaredValueCarriage: string;
   declaredValueCustoms: string;
   rateClass: string;
   rateCharge: number;
+  cargoType: 'GENERAL' | 'DGR' | 'SPECIAL' | 'AVI';
+  specialCargoCode?: string;
   isDGR: boolean;
+  paperDocument: boolean;
+  secureCargo: boolean;
+  consolidation: boolean;
   unNumber?: string;
   properShippingName?: string;
   dgrClass?: string;
   packingGroup?: string;
   packingInst?: string;
   handlingInfo?: string;
+  shc?: string;
+  commodityItemNo?: string;
+}
+
+export interface HAWB {
+  id: string;
+  hawbNumber: string;
+  shipperName: string;
+  consigneeName: string;
+  pieces: number;
+  weight: number;
+  natureOfGoods: string;
 }
 
 export interface Booking {
@@ -47,6 +69,8 @@ export interface Booking {
   data: BookingData;
   events: TrackingEvent[];
   originalData?: BookingData; // Used to store original data when agent proposes changes
+  createdAt: string;
+  hawbs?: HAWB[];
 }
 
 interface BookingContextType {
@@ -61,6 +85,9 @@ interface BookingContextType {
   cancelBooking: (id: string) => void;
   addTrackingEvent: (id: string, action: string, details: string) => void;
   getBookingByAwb: (awb: string) => Booking | undefined;
+  updateStatus: (id: string, status: IATAStatus, action: string, details: string) => void;
+  addHawb: (bookingId: string, hawb: Omit<HAWB, 'id'>) => void;
+  removeHawb: (bookingId: string, hawbId: string) => void;
 }
 
 const BookingContext = createContext<BookingContextType | undefined>(undefined);
@@ -75,11 +102,13 @@ const MOCK_INITIAL_BOOKINGS: Booking[] = [
       shipperName: 'Global Logistics Ltd', consigneeName: 'Tech Imports Inc', agentName: 'Fast Freight',
       agentIataCode: '98-7 6543 21', accountingInfo: 'FREIGHT PREPAID', pieces: 5, weight: 120,
       natureOfGoods: 'Electronics', currency: 'USD', declaredValueCarriage: 'NVD', declaredValueCustoms: 'NCV',
-      rateClass: 'Q', rateCharge: 4.50, isDGR: false
+      rateClass: 'Q', rateCharge: 4.50, cargoType: 'GENERAL', isDGR: false,
+      paperDocument: false, secureCargo: true, consolidation: false
     },
     events: [
       { id: 'e1', timestamp: new Date(Date.now() - 86400000).toISOString(), action: 'Draft Created', actor: 'Forwarder', details: 'Initial draft saved.' }
-    ]
+    ],
+    createdAt: new Date(Date.now() - 86400000).toISOString()
   },
   {
     id: 'b2',
@@ -90,11 +119,13 @@ const MOCK_INITIAL_BOOKINGS: Booking[] = [
       shipperName: 'AutoParts GmbH', consigneeName: 'Desert Motors', agentName: 'Speedy Cargo',
       agentIataCode: '12-3 4567 89', accountingInfo: 'CASH', pieces: 10, weight: 500,
       natureOfGoods: 'Auto Parts', currency: 'EUR', declaredValueCarriage: 'NVD', declaredValueCustoms: 'NCV',
-      rateClass: 'Q', rateCharge: 2.10, isDGR: false
+      rateClass: 'Q', rateCharge: 2.10, cargoType: 'GENERAL', isDGR: false,
+      paperDocument: true, secureCargo: false, consolidation: true
     },
     events: [
       { id: 'e2', timestamp: new Date(Date.now() - 3600000).toISOString(), action: 'Booking Requested (NN)', actor: 'Forwarder', details: 'Booking submitted to airline.' }
-    ]
+    ],
+    createdAt: new Date(Date.now() - 3600000).toISOString()
   }
 ];
 
@@ -134,7 +165,8 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
         action: isDraft ? 'Draft Created' : 'Booking Requested (NN)',
         actor: role,
         details: isDraft ? 'Draft saved locally.' : 'Booking request submitted to airline.'
-      }]
+      }],
+      createdAt: new Date().toISOString()
     };
     setBookings(prev => [newBooking, ...prev]);
   };
@@ -175,12 +207,39 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     addTrackingEvent(id, 'Booking Cancelled (XX)', `${role} cancelled the booking.`);
   };
 
+  const updateStatus = (id: string, status: IATAStatus, action: string, details: string) => {
+    setBookings(prev => prev.map(b => b.id === id ? { ...b, status } : b));
+    addTrackingEvent(id, action, details);
+  };
+
+  const addHawb = (bookingId: string, hawb: Omit<HAWB, 'id'>) => {
+    const newHawb = { ...hawb, id: Math.random().toString(36).substr(2, 9) };
+    setBookings(prev => prev.map(b => {
+      if (b.id === bookingId) {
+        return { ...b, hawbs: [...(b.hawbs || []), newHawb] };
+      }
+      return b;
+    }));
+    addTrackingEvent(bookingId, 'HAWB Added', `House Waybill ${hawb.hawbNumber} added to consolidation.`);
+  };
+
+  const removeHawb = (bookingId: string, hawbId: string) => {
+    setBookings(prev => prev.map(b => {
+      if (b.id === bookingId) {
+        return { ...b, hawbs: (b.hawbs || []).filter(h => h.id !== hawbId) };
+      }
+      return b;
+    }));
+    addTrackingEvent(bookingId, 'HAWB Removed', `House Waybill removed from consolidation.`);
+  };
+
   const getBookingByAwb = (awb: string) => bookings.find(b => b.awb === awb);
 
   return (
     <BookingContext.Provider value={{
       role, setRole, bookings, createBooking, updateBooking, agentProposeChanges,
-      userAcceptChanges, agentConfirmBooking, cancelBooking, addTrackingEvent, getBookingByAwb
+      userAcceptChanges, agentConfirmBooking, cancelBooking, addTrackingEvent, getBookingByAwb, updateStatus,
+      addHawb, removeHawb
     }}>
       {children}
     </BookingContext.Provider>

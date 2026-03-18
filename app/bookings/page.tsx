@@ -120,6 +120,10 @@ export default function BookingsPage() {
                 <option value="ALL">All Statuses</option>
                 <option value="DRAFT">Draft</option>
                 <option value="NN">Requested (NN)</option>
+                <option value="FMA">Acknowledged (FMA)</option>
+                <option value="FNA">Error (FNA)</option>
+                <option value="FOH">Freight on Hand (FOH)</option>
+                <option value="RCS">Ready for Carriage (RCS)</option>
                 <option value="PENDING_USER">Pending User</option>
                 <option value="KK">Confirmed (KK)</option>
                 <option value="XX">Cancelled (XX)</option>
@@ -369,7 +373,7 @@ export default function BookingsPage() {
               <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-4 text-sm font-medium text-slate-500 border-b border-slate-200 pb-2">
                   <div>Your Original Request</div>
-                  <div>Agent's Proposed Changes</div>
+                  <div>Agent&apos;s Proposed Changes</div>
                 </div>
                 
                 {Object.keys(reviewBooking.data).map((key) => {
@@ -437,6 +441,18 @@ function StatusBadge({ status }: { status: string }) {
       color = 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20';
       icon = <CheckCircle2 className="w-3.5 h-3.5 mr-1" />;
       break;
+    case 'RCS':
+      color = 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-600/30';
+      icon = <CheckCircle2 className="w-3.5 h-3.5 mr-1" />;
+      break;
+    case 'FMA':
+      color = 'bg-teal-50 text-teal-700 ring-1 ring-teal-600/20';
+      icon = <CheckCircle2 className="w-3.5 h-3.5 mr-1" />;
+      break;
+    case 'FOH':
+      color = 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20';
+      icon = <Package className="w-3.5 h-3.5 mr-1" />;
+      break;
     case 'DRAFT':
       color = 'bg-slate-100 text-slate-700 ring-1 ring-slate-500/20';
       icon = <Clock className="w-3.5 h-3.5 mr-1" />;
@@ -447,6 +463,10 @@ function StatusBadge({ status }: { status: string }) {
       break;
     case 'PENDING_USER':
       color = 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/20';
+      icon = <AlertTriangle className="w-3.5 h-3.5 mr-1" />;
+      break;
+    case 'FNA':
+      color = 'bg-rose-100 text-rose-800 ring-1 ring-rose-600/30';
       icon = <AlertTriangle className="w-3.5 h-3.5 mr-1" />;
       break;
     case 'XX':

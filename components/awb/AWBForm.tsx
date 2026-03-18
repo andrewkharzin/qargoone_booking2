@@ -115,8 +115,8 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
         {/* Row 1: Shipper */}
         <div className="col-span-6 border-r border-b border-black p-1 flex flex-col h-24">
           <div className="flex justify-between">
-            <span className="text-[9px] font-bold">Shipper's Name and Address</span>
-            <span className="text-[9px]">Shipper's Account Number</span>
+            <span className="text-[9px] font-bold">Shipper&apos;s Name and Address</span>
+            <span className="text-[9px]">Shipper&apos;s Account Number</span>
           </div>
           <div className="flex-1 flex mt-1">
             <textarea 
@@ -146,8 +146,8 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
         {/* Row 2: Consignee */}
         <div className="col-span-6 border-r border-b border-black p-1 flex flex-col h-24">
           <div className="flex justify-between">
-            <span className="text-[9px] font-bold">Consignee's Name and Address</span>
-            <span className="text-[9px]">Consignee's Account Number</span>
+            <span className="text-[9px] font-bold">Consignee&apos;s Name and Address</span>
+            <span className="text-[9px]">Consignee&apos;s Account Number</span>
           </div>
           <div className="flex-1 flex mt-1">
             <textarea 
@@ -166,7 +166,7 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
           </div>
         </div>
         <div className="col-span-6 border-b border-black p-1 flex flex-col">
-          <span className="text-[9px] font-bold">Issuing Carrier's Agent Name and City</span>
+          <span className="text-[9px] font-bold">Issuing Carrier&apos;s Agent Name and City</span>
           <textarea 
             name="issuingCarrierName" 
             value={formData.issuingCarrierName} 
@@ -178,7 +178,7 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
         {/* Row 3: Agent details */}
         <div className="col-span-6 border-r border-b border-black grid grid-cols-2">
           <div className="border-r border-black p-1 flex flex-col h-12">
-            <span className="text-[9px] font-bold">Agent's IATA Code</span>
+            <span className="text-[9px] font-bold">Agent&apos;s IATA Code</span>
             <input 
               type="text" 
               name="agentIataCode" 

@@ -10,6 +10,7 @@ import {
 import { useBooking, Booking } from '@/components/context/BookingContext';
 import { AWBForm } from '@/components/awb/AWBForm';
 import { DGDForm } from '@/components/documents/DGDForm';
+import { CSDForm } from '@/components/documents/CSDForm';
 
 export default function BookingDetailsPage() {
   const params = useParams();
@@ -19,11 +20,15 @@ export default function BookingDetailsPage() {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [activeTab, setActiveTab] = useState('details');
   const [activeDoc, setActiveDoc] = useState('awb');
+  const [isAddingHawb, setIsAddingHawb] = useState(false);
+  const [newHawb, setNewHawb] = useState({ hawbNumber: '', shipperName: '', consigneeName: '', pieces: 0, weight: 0, natureOfGoods: '' });
+  const { addHawb, removeHawb } = useBooking();
 
   useEffect(() => {
     if (params.awb) {
       const found = getBookingByAwb(params.awb as string);
       if (found) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setBooking(found);
       }
     }
@@ -203,6 +208,19 @@ export default function BookingDetailsPage() {
             <ShieldCheck className="w-4 h-4 mr-2" />
             Audit Trail
           </button>
+          {booking.data.consolidation && (
+            <button
+              onClick={() => setActiveTab('hawbs')}
+              className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center ${
+                activeTab === 'hawbs'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+              }`}
+            >
+              <Package className="w-4 h-4 mr-2" />
+              House Waybills
+            </button>
+          )}
         </nav>
       </div>
 
@@ -353,14 +371,26 @@ export default function BookingDetailsPage() {
               >
                 Air Waybill (e-AWB)
               </button>
-              <button
-                onClick={() => setActiveDoc('dgd')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  activeDoc === 'dgd' ? 'bg-blue-100 text-blue-700' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
-                }`}
-              >
-                Dangerous Goods (DGD)
-              </button>
+              {booking.data.cargoType === 'DGR' && (
+                <button
+                  onClick={() => setActiveDoc('dgd')}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    activeDoc === 'dgd' ? 'bg-blue-100 text-blue-700' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
+                  }`}
+                >
+                  Dangerous Goods (DGD)
+                </button>
+              )}
+              {booking.data.secureCargo && (
+                <button
+                  onClick={() => setActiveDoc('csd')}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    activeDoc === 'csd' ? 'bg-blue-100 text-blue-700' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
+                  }`}
+                >
+                  e-CSD
+                </button>
+              )}
             </div>
 
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 overflow-x-auto print:p-0 print:border-none print:shadow-none">
@@ -370,9 +400,14 @@ export default function BookingDetailsPage() {
                   <AWBForm awbNumber={booking.awb} isNew={false} txHash={booking.id} data={booking.data} />
                 </div>
               )}
-              {activeDoc === 'dgd' && (
+              {activeDoc === 'dgd' && booking.data.cargoType === 'DGR' && (
                 <div className="min-w-[800px] pointer-events-none">
                   <DGDForm data={booking.data} />
+                </div>
+              )}
+              {activeDoc === 'csd' && booking.data.secureCargo && (
+                <div className="min-w-[800px] pointer-events-none">
+                  <CSDForm awbNumber={booking.awb} data={booking.data} />
                 </div>
               )}
             </div>
@@ -481,10 +516,10 @@ export default function BookingDetailsPage() {
                           <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-slate-800/50 text-xs font-mono text-slate-500">
                             <div className="flex items-center">
                               <LinkIcon className="w-3 h-3 mr-1" />
-                              Tx: 0x{Math.random().toString(16).substring(2, 10)}...{Math.random().toString(16).substring(2, 6)}
+                              Tx: 0x{booking.awb.replace(/\D/g, '').padEnd(8, '0').substring(0, 8)}...{booking.awb.replace(/\D/g, '').padEnd(4, '0').substring(0, 4)}
                             </div>
                             <div>
-                              Block: #{Math.floor(Math.random() * 1000000) + 8000000}
+                              Block: #{8000000 + parseInt(booking.awb.replace(/\D/g, '').substring(0, 6) || '0')}
                             </div>
                           </div>
                         </div>
@@ -494,6 +529,149 @@ export default function BookingDetailsPage() {
                 })}
               </div>
             </div>
+          </div>
+        )}
+
+        {/* HAWBS TAB */}
+        {activeTab === 'hawbs' && booking.data.consolidation && (
+          <div className="space-y-6 print:block">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-bold text-slate-900">House Waybills (HAWB)</h2>
+              <button
+                onClick={() => setIsAddingHawb(true)}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+              >
+                + Add HAWB
+              </button>
+            </div>
+
+            {isAddingHawb && (
+              <div className="bg-white p-6 rounded-xl border border-blue-200 shadow-sm mb-6">
+                <h3 className="text-md font-bold text-slate-800 mb-4">New House Waybill</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">HAWB Number</label>
+                    <input
+                      type="text"
+                      value={newHawb.hawbNumber}
+                      onChange={e => setNewHawb({ ...newHawb, hawbNumber: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      placeholder="e.g. HAWB12345"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Shipper Name</label>
+                    <input
+                      type="text"
+                      value={newHawb.shipperName}
+                      onChange={e => setNewHawb({ ...newHawb, shipperName: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Consignee Name</label>
+                    <input
+                      type="text"
+                      value={newHawb.consigneeName}
+                      onChange={e => setNewHawb({ ...newHawb, consigneeName: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Pieces</label>
+                    <input
+                      type="number"
+                      value={newHawb.pieces}
+                      onChange={e => setNewHawb({ ...newHawb, pieces: parseInt(e.target.value) || 0 })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Weight (kg)</label>
+                    <input
+                      type="number"
+                      value={newHawb.weight}
+                      onChange={e => setNewHawb({ ...newHawb, weight: parseFloat(e.target.value) || 0 })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Nature of Goods</label>
+                    <input
+                      type="text"
+                      value={newHawb.natureOfGoods}
+                      onChange={e => setNewHawb({ ...newHawb, natureOfGoods: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-end space-x-2">
+                  <button
+                    onClick={() => setIsAddingHawb(false)}
+                    className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg text-sm font-medium transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => {
+                      addHawb(booking.id, newHawb);
+                      setIsAddingHawb(false);
+                      setNewHawb({ hawbNumber: '', shipperName: '', consigneeName: '', pieces: 0, weight: 0, natureOfGoods: '' });
+                    }}
+                    disabled={!newHawb.hawbNumber || !newHawb.shipperName || !newHawb.consigneeName || newHawb.pieces <= 0 || newHawb.weight <= 0}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Save HAWB
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(!booking.hawbs || booking.hawbs.length === 0) && !isAddingHawb ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center">
+                <Package className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                <h3 className="text-lg font-medium text-slate-900 mb-1">No House Waybills</h3>
+                <p className="text-slate-500 text-sm">This is a consolidated shipment but no HAWBs have been added yet.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {booking.hawbs?.map((hawb) => (
+                  <div key={hawb.id} className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 flex-1">
+                      <div>
+                        <div className="text-xs font-medium text-slate-500 uppercase">HAWB Number</div>
+                        <div className="text-sm font-bold text-slate-900">{hawb.hawbNumber}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-slate-500 uppercase">Shipper</div>
+                        <div className="text-sm text-slate-700 truncate">{hawb.shipperName}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-slate-500 uppercase">Consignee</div>
+                        <div className="text-sm text-slate-700 truncate">{hawb.consigneeName}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-slate-500 uppercase">Pieces / Weight</div>
+                        <div className="text-sm text-slate-900">{hawb.pieces} / {hawb.weight} kg</div>
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-slate-500 uppercase">Goods</div>
+                        <div className="text-sm text-slate-700 truncate">{hawb.natureOfGoods}</div>
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        onClick={() => removeHawb(booking.id, hawb.id)}
+                        className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
+                        title="Remove HAWB"
+                      >
+                        <XCircle className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -511,6 +689,18 @@ function StatusBadge({ status }: { status: string }) {
       color = 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20';
       icon = <CheckCircle2 className="w-3.5 h-3.5 mr-1" />;
       break;
+    case 'RCS':
+      color = 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-600/30';
+      icon = <CheckCircle2 className="w-3.5 h-3.5 mr-1" />;
+      break;
+    case 'FMA':
+      color = 'bg-teal-50 text-teal-700 ring-1 ring-teal-600/20';
+      icon = <CheckCircle2 className="w-3.5 h-3.5 mr-1" />;
+      break;
+    case 'FOH':
+      color = 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20';
+      icon = <Package className="w-3.5 h-3.5 mr-1" />;
+      break;
     case 'DRAFT':
       color = 'bg-slate-100 text-slate-700 ring-1 ring-slate-500/20';
       icon = <Clock className="w-3.5 h-3.5 mr-1" />;
@@ -521,6 +711,10 @@ function StatusBadge({ status }: { status: string }) {
       break;
     case 'PENDING_USER':
       color = 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/20';
+      icon = <AlertTriangle className="w-3.5 h-3.5 mr-1" />;
+      break;
+    case 'FNA':
+      color = 'bg-rose-100 text-rose-800 ring-1 ring-rose-600/30';
       icon = <AlertTriangle className="w-3.5 h-3.5 mr-1" />;
       break;
     case 'XX':
