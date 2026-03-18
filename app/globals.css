@@ -67,3 +67,31 @@ body {
   background: #94a3b8;
 }
 
+@media print {
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page {
+    margin: 0.5cm;
+    size: auto;
+  }
+  /* Hide scrollbars during print */
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* IATA Dangerous Goods Declaration Border */
+.dgd-border {
+  border: 12px solid transparent;
+  border-image: repeating-linear-gradient(
+    -45deg,
+    #dc2626,
+    #dc2626 10px,
+    transparent 10px,
+    transparent 20px
+  ) 12;
+}
+

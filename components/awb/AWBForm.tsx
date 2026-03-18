@@ -1,48 +1,51 @@
 import React, { useState } from 'react';
+import { ShieldCheck, Link as LinkIcon } from 'lucide-react';
 
 interface AWBFormProps {
   awbNumber?: string;
   isNew?: boolean;
+  txHash?: string | null;
+  data?: any;
 }
 
-export function AWBForm({ awbNumber = '', isNew = false }: AWBFormProps) {
+export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: AWBFormProps) {
   // A standard IATA AWB has a very specific layout.
   // We will recreate a digital version of this layout using CSS Grid.
 
   const [formData, setFormData] = useState({
     awbPrefix: awbNumber.split('-')[0] || '125',
     awbSerial: awbNumber.split('-')[1] || '',
-    airportOfDeparture: 'LHR',
-    airportOfDestination: 'JFK',
-    shipperName: 'Global Logistics Ltd\n123 Cargo Way\nLondon, UK',
+    airportOfDeparture: data?.origin || 'LHR',
+    airportOfDestination: data?.dest || 'JFK',
+    shipperName: data?.shipperName || 'Global Logistics Ltd\n123 Cargo Way\nLondon, UK',
     shipperAccount: '',
-    consigneeName: 'Tech Imports Inc\n456 Receiver Blvd\nNew York, NY, USA',
+    consigneeName: data?.consigneeName || 'Tech Imports Inc\n456 Receiver Blvd\nNew York, NY, USA',
     consigneeAccount: '',
     issuingCarrierName: 'AeroCargo Airlines\nLondon Heathrow Airport',
-    agentName: 'Fast Freight Forwarders',
-    agentIataCode: '98-7 6543 21',
+    agentName: data?.agentName || 'Fast Freight Forwarders',
+    agentIataCode: data?.agentIataCode || '98-7 6543 21',
     agentAccount: '',
-    routingAndDestination: 'JFK',
-    firstCarrier: 'AC',
-    currency: 'USD',
+    routingAndDestination: data?.dest || 'JFK',
+    firstCarrier: data?.firstCarrier || 'AC',
+    currency: data?.currency || 'USD',
     chgsCode: 'PP',
     wtVal: 'P',
     other: 'P',
-    declaredValueCarriage: 'NVD',
-    declaredValueCustoms: 'NCV',
-    handlingInformation: 'DANGEROUS GOODS AS PER ATTACHED DGD\nKEEP COOL +2 TO +8 DEG C',
-    pieces: '12',
-    grossWeight: '450.0',
+    declaredValueCarriage: data?.declaredValueCarriage || 'NVD',
+    declaredValueCustoms: data?.declaredValueCustoms || 'NCV',
+    handlingInformation: data?.handlingInfo || 'DANGEROUS GOODS AS PER ATTACHED DGD\nKEEP COOL +2 TO +8 DEG C',
+    pieces: data?.pieces?.toString() || '12',
+    grossWeight: data?.weight?.toString() || '450.0',
     kgLb: 'K',
-    rateClass: 'Q',
+    rateClass: data?.rateClass || 'Q',
     commodityItemNo: '8471',
-    chargeableWeight: '450.0',
-    rateCharge: '4.50',
-    total: '2025.00',
-    natureOfGoods: 'COMPUTER PARTS\nCONSOLIDATION AS PER MANIFEST',
+    chargeableWeight: data?.weight?.toString() || '450.0',
+    rateCharge: data?.rateCharge?.toString() || '4.50',
+    total: data?.weight && data?.rateCharge ? (data.weight * data.rateCharge).toFixed(2) : '2025.00',
+    natureOfGoods: data?.natureOfGoods || 'COMPUTER PARTS\nCONSOLIDATION AS PER MANIFEST',
     signatureShipper: 'John Doe',
     signatureCarrier: 'Jane Smith',
-    dateExecuted: '15-Mar-2026',
+    dateExecuted: data?.date || '15-Mar-2026',
     placeExecuted: 'London',
   });
 
@@ -52,7 +55,21 @@ export function AWBForm({ awbNumber = '', isNew = false }: AWBFormProps) {
   };
 
   return (
-    <div className="bg-white text-black p-8 shadow-2xl max-w-5xl w-full mx-auto font-sans text-xs border border-slate-300 print:shadow-none print:border-none print:p-0">
+    <div className="relative bg-white text-black p-8 shadow-2xl max-w-5xl w-full mx-auto font-sans text-xs border border-slate-300 print:shadow-none print:border-none print:p-0">
+      
+      {txHash && (
+        <div className="absolute -top-6 -right-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 rounded-lg shadow-lg flex flex-col items-end print:static print:shadow-none print:border-none print:bg-transparent print:p-0 print:mb-4 print:items-start">
+          <div className="flex items-center font-bold text-sm">
+            <ShieldCheck className="w-4 h-4 mr-1 text-emerald-600" />
+            Blockchain Verified e-AWB
+          </div>
+          <div className="flex items-center text-[10px] mt-1 text-emerald-600 font-mono">
+            <LinkIcon className="w-3 h-3 mr-1" />
+            {txHash}
+          </div>
+        </div>
+      )}
+
       {/* Header Row */}
       <div className="flex justify-between items-start mb-4 border-b-2 border-black pb-2">
         <div className="flex space-x-4">

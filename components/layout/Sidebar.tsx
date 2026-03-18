@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plane, Package, Users, FileText, Settings, BarChart3, LayoutDashboard, Calendar, Box } from 'lucide-react';
+import { Plane, Package, Users, FileText, Settings, BarChart3, LayoutDashboard, Calendar, Box, Briefcase, Activity } from 'lucide-react';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -22,6 +22,8 @@ export function Sidebar() {
           <SidebarItem href="/flights" icon={<Plane size={18} />} label="Flights & Routing" active={pathname === '/flights'} />
           <SidebarItem href="/uld-planning" icon={<Box size={18} />} label="ULD Planning" badge="3D" active={pathname === '/uld-planning'} />
           <SidebarItem href="/awb" icon={<FileText size={18} />} label="AWB Management" active={pathname === '/awb'} />
+          <SidebarItem href="/agent" icon={<Briefcase size={18} />} label="Agent Portal" active={pathname === '/agent'} />
+          <SidebarItem href="/tracking" icon={<Activity size={18} />} label="AWB Tracking" active={pathname === '/tracking'} />
           <SidebarItem href="#" icon={<Users size={18} />} label="Participants" />
           <SidebarItem href="#" icon={<Calendar size={18} />} label="Schedule" />
           <SidebarItem href="#" icon={<BarChart3 size={18} />} label="Reports" />
