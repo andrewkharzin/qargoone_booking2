@@ -4,6 +4,8 @@ import './globals.css'; // Global styles
 import { AppLayout } from '@/components/layout/AppLayout';
 import { BookingProvider } from '@/components/context/BookingContext';
 import { PartyProvider } from '@/components/context/PartyContext';
+import { TariffProvider } from '@/components/context/TariffContext';
+import { AwbProvider } from '@/components/context/AwbContext';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -24,11 +26,15 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="font-sans antialiased" suppressHydrationWarning>
-        <PartyProvider>
-          <BookingProvider>
-            <AppLayout>{children}</AppLayout>
-          </BookingProvider>
-        </PartyProvider>
+        <AwbProvider>
+          <TariffProvider>
+            <PartyProvider>
+              <BookingProvider>
+                <AppLayout>{children}</AppLayout>
+              </BookingProvider>
+            </PartyProvider>
+          </TariffProvider>
+        </AwbProvider>
       </body>
     </html>
   );

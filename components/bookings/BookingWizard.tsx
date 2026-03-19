@@ -9,6 +9,7 @@ import { DGDForm } from '@/components/documents/DGDForm';
 import { CSDForm } from '@/components/documents/CSDForm';
 import { useBooking, BookingData } from '@/components/context/BookingContext';
 import { useParties } from '@/components/context/PartyContext';
+import { useAwb } from '@/components/context/AwbContext';
 
 const STEPS = [
   { id: 1, title: 'Routing', icon: <Plane className="w-5 h-5" /> },
@@ -21,14 +22,16 @@ export function BookingWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const draftAwb = searchParams.get('draftAwb');
-  const { createBooking, getBookingByAwb, updateBooking, updateStatus } = useBooking();
+  const { createBooking, getBookingByAwb, updateBooking, updateStatus, role } = useBooking();
   const { parties } = useParties();
+  const { getAvailableAwbs, assignAwbToBooking } = useAwb();
 
   const [step, setStep] = useState(1);
   const [activeDoc, setActiveDoc] = useState<'AWB' | 'DGD' | 'SPECIAL' | 'AVI' | 'CSD'>('AWB');
   const [mintStatus, setMintStatus] = useState<'unminted' | 'minting' | 'minted'>('unminted');
   const [txHash, setTxHash] = useState<string | null>(null);
-  const [awbNumber, setAwbNumber] = useState(() => draftAwb || `125-${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`);
+  const availableAwbs = getAvailableAwbs();
+  const [awbNumber, setAwbNumber] = useState(() => draftAwb || (availableAwbs.length > 0 ? availableAwbs[0].awbNumber : ''));
 
   const [formData, setFormData] = useState<BookingData>({
     origin: 'LHR',
@@ -104,7 +107,8 @@ export function BookingWizard() {
         updateBooking(existing.id, formData);
       }
     } else {
-      createBooking(awbNumber, formData, true);
+      const newId = createBooking(awbNumber, formData, true);
+      assignAwbToBooking(newId, awbNumber, role);
     }
     router.push('/bookings');
   };
@@ -113,10 +117,12 @@ export function BookingWizard() {
     if (draftAwb) {
       const existing = getBookingByAwb(draftAwb);
       if (existing) {
-        createBooking(awbNumber, formData, false);
+        updateBooking(existing.id, formData);
+        updateStatus(existing.id, 'NN', 'Booking Requested (NN)', 'Booking request submitted to airline.');
       }
     } else {
-      createBooking(awbNumber, formData, false);
+      const newId = createBooking(awbNumber, formData, false);
+      assignAwbToBooking(newId, awbNumber, role);
     }
     router.push('/bookings');
   };
@@ -141,12 +147,10 @@ export function BookingWizard() {
         // it should have been created as a draft or NN when moving to this step if we wanted persistence.
         // For now, let's just create it as FMA directly if it doesn't exist.
         // In a real flow, the initial 'Next' from step 3 might create the 'NN' record.
-        createBooking(awbNumber, formData, false); // Creates as NN
+        const newId = createBooking(awbNumber, formData, false); // Creates as NN
+        assignAwbToBooking(newId, awbNumber, role);
         // Then immediately update to FMA
-        const newBooking = getBookingByAwb(awbNumber);
-        if(newBooking) {
-           updateStatus(newBooking.id, 'FMA', '(X)FWB Acknowledged (FMA)', 'Airline system acknowledged receipt of electronic Air Waybill data.');
-        }
+        updateStatus(newId, 'FMA', '(X)FWB Acknowledged (FMA)', 'Airline system acknowledged receipt of electronic Air Waybill data.');
       }
     }, 2500);
   };
@@ -185,6 +189,22 @@ export function BookingWizard() {
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
               <h2 className="text-xl font-bold text-slate-900">Flight & Routing</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Air Waybill Number</label>
+                  <select 
+                    value={awbNumber} 
+                    onChange={(e) => setAwbNumber(e.target.value)} 
+                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 font-mono"
+                  >
+                    <option value="" disabled>Select an available AWB...</option>
+                    {draftAwb && !availableAwbs.find(a => a.awbNumber === draftAwb) && (
+                      <option value={draftAwb}>{draftAwb} (Draft)</option>
+                    )}
+                    {availableAwbs.map(awb => (
+                      <option key={awb.id} value={awb.awbNumber}>{awb.awbNumber} ({awb.stockSource})</option>
+                    ))}
+                  </select>
+                </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">Origin Airport (IATA)</label>
                   <input type="text" name="origin" value={formData.origin} onChange={handleChange} className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 uppercase" maxLength={3} />

@@ -50,6 +50,10 @@ export interface BookingData {
   handlingInfo?: string;
   shc?: string;
   commodityItemNo?: string;
+  // Accounting & Tariffs
+  chargeableWeight?: number;
+  totalAmount?: number;
+  accountingStatus?: 'Pending' | 'Invoiced' | 'Paid' | 'Overdue';
 }
 
 export interface HAWB {
@@ -77,7 +81,7 @@ interface BookingContextType {
   role: 'Forwarder' | 'Airline Agent';
   setRole: (role: 'Forwarder' | 'Airline Agent') => void;
   bookings: Booking[];
-  createBooking: (awb: string, data: BookingData, isDraft: boolean) => void;
+  createBooking: (awb: string, data: BookingData, isDraft: boolean) => string;
   updateBooking: (id: string, data: BookingData) => void;
   agentProposeChanges: (id: string, newData: BookingData) => void;
   userAcceptChanges: (id: string) => void;
@@ -95,15 +99,16 @@ const BookingContext = createContext<BookingContextType | undefined>(undefined);
 const MOCK_INITIAL_BOOKINGS: Booking[] = [
   {
     id: 'b1',
-    awb: '125-11112222',
+    awb: '125-10000001',
     status: 'DRAFT',
     data: {
       origin: 'LHR', dest: 'JFK', date: '2026-03-20', flight: 'AC-101', firstCarrier: 'AC',
       shipperName: 'Global Logistics Ltd', consigneeName: 'Tech Imports Inc', agentName: 'Fast Freight',
-      agentIataCode: '98-7 6543 21', accountingInfo: 'FREIGHT PREPAID', pieces: 5, weight: 120,
+      agentIataCode: '98-7 6543 21', accountingInfo: 'FREIGHT PREPAID', pieces: 5, weight: 120, volume: 0.8,
       natureOfGoods: 'Electronics', currency: 'USD', declaredValueCarriage: 'NVD', declaredValueCustoms: 'NCV',
       rateClass: 'Q', rateCharge: 4.50, cargoType: 'GENERAL', isDGR: false,
-      paperDocument: false, secureCargo: true, consolidation: false
+      paperDocument: false, secureCargo: true, consolidation: false,
+      chargeableWeight: 133.6, totalAmount: 601.20, accountingStatus: 'Pending'
     },
     events: [
       { id: 'e1', timestamp: new Date(Date.now() - 86400000).toISOString(), action: 'Draft Created', actor: 'Forwarder', details: 'Initial draft saved.' }
@@ -117,10 +122,11 @@ const MOCK_INITIAL_BOOKINGS: Booking[] = [
     data: {
       origin: 'FRA', dest: 'DXB', date: '2026-03-21', flight: 'EK-046', firstCarrier: 'EK',
       shipperName: 'AutoParts GmbH', consigneeName: 'Desert Motors', agentName: 'Speedy Cargo',
-      agentIataCode: '12-3 4567 89', accountingInfo: 'CASH', pieces: 10, weight: 500,
+      agentIataCode: '12-3 4567 89', accountingInfo: 'CASH', pieces: 10, weight: 500, volume: 2.5,
       natureOfGoods: 'Auto Parts', currency: 'EUR', declaredValueCarriage: 'NVD', declaredValueCustoms: 'NCV',
       rateClass: 'Q', rateCharge: 2.10, cargoType: 'GENERAL', isDGR: false,
-      paperDocument: true, secureCargo: false, consolidation: true
+      paperDocument: true, secureCargo: false, consolidation: true,
+      chargeableWeight: 500, totalAmount: 1050.00, accountingStatus: 'Invoiced'
     },
     events: [
       { id: 'e2', timestamp: new Date(Date.now() - 3600000).toISOString(), action: 'Booking Requested (NN)', actor: 'Forwarder', details: 'Booking submitted to airline.' }
@@ -169,6 +175,7 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString()
     };
     setBookings(prev => [newBooking, ...prev]);
+    return newId;
   };
 
   const updateBooking = (id: string, data: BookingData) => {

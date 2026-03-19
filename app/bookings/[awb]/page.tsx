@@ -5,12 +5,14 @@ import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, Printer, Download, FileText, MapPin, Plane, Package, 
   ShieldCheck, Clock, CheckCircle2, XCircle, AlertTriangle, User, 
-  Box, PlaneTakeoff, Link as LinkIcon, Edit, Eye
+  Box, PlaneTakeoff, Link as LinkIcon, Edit, Eye, Calculator, Scale, DollarSign
 } from 'lucide-react';
 import { useBooking, Booking } from '@/components/context/BookingContext';
 import { AWBForm } from '@/components/awb/AWBForm';
 import { DGDForm } from '@/components/documents/DGDForm';
 import { CSDForm } from '@/components/documents/CSDForm';
+import { TelexGenerator } from '@/components/documents/TelexGenerator';
+import { FullAWBEditor } from '@/components/bookings/FullAWBEditor';
 
 export default function BookingDetailsPage() {
   const params = useParams();
@@ -20,9 +22,11 @@ export default function BookingDetailsPage() {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [activeTab, setActiveTab] = useState('details');
   const [activeDoc, setActiveDoc] = useState('awb');
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState<Booking['data'] | null>(null);
   const [isAddingHawb, setIsAddingHawb] = useState(false);
   const [newHawb, setNewHawb] = useState({ hawbNumber: '', shipperName: '', consigneeName: '', pieces: 0, weight: 0, natureOfGoods: '' });
-  const { addHawb, removeHawb } = useBooking();
+  const { addHawb, removeHawb, updateBooking } = useBooking();
 
   useEffect(() => {
     if (params.awb) {
@@ -30,11 +34,12 @@ export default function BookingDetailsPage() {
       if (found) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setBooking(found);
+        setEditData(found.data);
       }
     }
   }, [params.awb, getBookingByAwb]);
 
-  if (!booking) {
+  if (!booking || !editData) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
         <AlertTriangle className="w-16 h-16 text-amber-500 mb-4" />
@@ -54,7 +59,35 @@ export default function BookingDetailsPage() {
     window.print();
   };
 
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setEditData(prev => prev ? { ...prev, [name]: value } : null);
+  };
+
+  const handleSave = () => {
+    if (editData) {
+      updateBooking(booking.id, editData);
+      setIsEditing(false);
+    }
+  };
+
   const isActionRequired = role === 'Forwarder' && booking.status === 'PENDING_USER';
+
+  if (isEditing) {
+    return (
+      <div className="pb-12 max-w-7xl mx-auto">
+        <FullAWBEditor 
+          editData={editData}
+          handleChange={handleChange}
+          handleSave={handleSave}
+          handleCancel={() => {
+            setIsEditing(false);
+            setEditData(booking.data);
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="pb-12">
@@ -81,7 +114,7 @@ export default function BookingDetailsPage() {
         </div>
         
         <div className="flex space-x-3">
-          {booking.status === 'DRAFT' && (
+          {booking.status === 'DRAFT' && !isEditing && (
             <button 
               onClick={() => router.push(`/bookings/new?draftAwb=${booking.awb}`)}
               className="flex items-center px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-sm"
@@ -90,17 +123,49 @@ export default function BookingDetailsPage() {
               Edit Draft
             </button>
           )}
-          <button 
-            onClick={handlePrint}
-            className="flex items-center px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-sm"
-          >
-            <Printer className="w-4 h-4 mr-2 text-slate-500" />
-            Print
-          </button>
-          <button className="flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-blue-700 shadow-sm">
-            <Download className="w-4 h-4 mr-2" />
-            Export Data
-          </button>
+          {booking.status !== 'DRAFT' && !isEditing && (
+            <button 
+              onClick={() => setIsEditing(true)}
+              className="flex items-center px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-sm"
+            >
+              <Edit className="w-4 h-4 mr-2" />
+              Edit Booking
+            </button>
+          )}
+          {isEditing && (
+            <>
+              <button 
+                onClick={() => {
+                  setIsEditing(false);
+                  setEditData(booking.data);
+                }}
+                className="flex items-center px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-sm"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={handleSave}
+                className="flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-blue-700 shadow-sm"
+              >
+                Save Changes
+              </button>
+            </>
+          )}
+          {!isEditing && (
+            <>
+              <button 
+                onClick={handlePrint}
+                className="flex items-center px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-sm"
+              >
+                <Printer className="w-4 h-4 mr-2 text-slate-500" />
+                Print
+              </button>
+              <button className="flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-blue-700 shadow-sm">
+                <Download className="w-4 h-4 mr-2" />
+                Export Data
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -221,6 +286,28 @@ export default function BookingDetailsPage() {
               House Waybills
             </button>
           )}
+          <button
+            onClick={() => setActiveTab('telex')}
+            className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center ${
+              activeTab === 'telex'
+                ? 'border-blue-500 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+            }`}
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            Telex Messages
+          </button>
+          <button
+            onClick={() => setActiveTab('accounting')}
+            className={`whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm flex items-center ${
+              activeTab === 'accounting'
+                ? 'border-blue-500 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+            }`}
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            Tariffs & Accounting
+          </button>
         </nav>
       </div>
 
@@ -241,16 +328,28 @@ export default function BookingDetailsPage() {
                   <div className="p-4 space-y-3">
                     <div>
                       <div className="text-xs font-medium text-slate-500 uppercase">Name</div>
-                      <div className="text-sm font-medium text-slate-900">{booking.data.shipperName || '—'}</div>
+                      {isEditing ? (
+                        <input type="text" name="shipperName" value={editData.shipperName} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                      ) : (
+                        <div className="text-sm font-medium text-slate-900">{booking.data.shipperName || '—'}</div>
+                      )}
                     </div>
                     <div>
                       <div className="text-xs font-medium text-slate-500 uppercase">Address</div>
-                      <div className="text-sm text-slate-700 whitespace-pre-line">{booking.data.shipperAddress || '—'}</div>
+                      {isEditing ? (
+                        <textarea name="shipperAddress" value={editData.shipperAddress || ''} onChange={handleChange} rows={3} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                      ) : (
+                        <div className="text-sm text-slate-700 whitespace-pre-line">{booking.data.shipperAddress || '—'}</div>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Account No.</div>
-                        <div className="text-sm font-mono text-slate-900">{booking.data.shipperAccount || '—'}</div>
+                        {isEditing ? (
+                          <input type="text" name="shipperAccount" value={editData.shipperAccount || ''} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-sm font-mono text-slate-900">{booking.data.shipperAccount || '—'}</div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -263,16 +362,28 @@ export default function BookingDetailsPage() {
                   <div className="p-4 space-y-3">
                     <div>
                       <div className="text-xs font-medium text-slate-500 uppercase">Name</div>
-                      <div className="text-sm font-medium text-slate-900">{booking.data.consigneeName || '—'}</div>
+                      {isEditing ? (
+                        <input type="text" name="consigneeName" value={editData.consigneeName} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                      ) : (
+                        <div className="text-sm font-medium text-slate-900">{booking.data.consigneeName || '—'}</div>
+                      )}
                     </div>
                     <div>
                       <div className="text-xs font-medium text-slate-500 uppercase">Address</div>
-                      <div className="text-sm text-slate-700 whitespace-pre-line">{booking.data.consigneeAddress || '—'}</div>
+                      {isEditing ? (
+                        <textarea name="consigneeAddress" value={editData.consigneeAddress || ''} onChange={handleChange} rows={3} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                      ) : (
+                        <div className="text-sm text-slate-700 whitespace-pre-line">{booking.data.consigneeAddress || '—'}</div>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Account No.</div>
-                        <div className="text-sm font-mono text-slate-900">{booking.data.consigneeAccount || '—'}</div>
+                        {isEditing ? (
+                          <input type="text" name="consigneeAccount" value={editData.consigneeAccount || ''} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-sm font-mono text-slate-900">{booking.data.consigneeAccount || '—'}</div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -289,21 +400,37 @@ export default function BookingDetailsPage() {
                     <div className="grid grid-cols-2 gap-4 mb-4">
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Origin</div>
-                        <div className="text-lg font-bold text-slate-900">{booking.data.origin || '—'}</div>
+                        {isEditing ? (
+                          <input type="text" name="origin" value={editData.origin} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-lg font-bold text-slate-900">{booking.data.origin || '—'}</div>
+                        )}
                       </div>
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Destination</div>
-                        <div className="text-lg font-bold text-slate-900">{booking.data.dest || '—'}</div>
+                        {isEditing ? (
+                          <input type="text" name="dest" value={editData.dest} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-lg font-bold text-slate-900">{booking.data.dest || '—'}</div>
+                        )}
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Flight Number</div>
-                        <div className="text-sm font-mono font-medium text-slate-900">{booking.data.flight || '—'}</div>
+                        {isEditing ? (
+                          <input type="text" name="flight" value={editData.flight} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-sm font-mono font-medium text-slate-900">{booking.data.flight || '—'}</div>
+                        )}
                       </div>
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Flight Date</div>
-                        <div className="text-sm font-medium text-slate-900">{booking.data.date || '—'}</div>
+                        {isEditing ? (
+                          <input type="date" name="date" value={editData.date} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-sm font-medium text-slate-900">{booking.data.date || '—'}</div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -317,39 +444,63 @@ export default function BookingDetailsPage() {
                     <div className="grid grid-cols-3 gap-4">
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Pieces</div>
-                        <div className="text-sm font-mono font-medium text-slate-900">{booking.data.pieces || '0'}</div>
+                        {isEditing ? (
+                          <input type="number" name="pieces" value={editData.pieces} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-sm font-mono font-medium text-slate-900">{booking.data.pieces || '0'}</div>
+                        )}
                       </div>
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Gross Weight</div>
-                        <div className="text-sm font-mono font-medium text-slate-900">{booking.data.weight || '0.0'} kg</div>
+                        {isEditing ? (
+                          <input type="number" name="weight" value={editData.weight} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-sm font-mono font-medium text-slate-900">{booking.data.weight || '0.0'} kg</div>
+                        )}
                       </div>
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Volume</div>
-                        <div className="text-sm font-mono font-medium text-slate-900">{booking.data.volume || '0.0'} m³</div>
+                        {isEditing ? (
+                          <input type="number" name="volume" value={editData.volume} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-sm font-mono font-medium text-slate-900">{booking.data.volume || '0.0'} m³</div>
+                        )}
                       </div>
                     </div>
                     
                     <div>
                       <div className="text-xs font-medium text-slate-500 uppercase">Nature and Quantity of Goods</div>
-                      <div className="text-sm text-slate-900 mt-1 p-3 bg-slate-50 rounded-lg border border-slate-100 whitespace-pre-line">
-                        {booking.data.natureOfGoods || '—'}
-                      </div>
+                      {isEditing ? (
+                        <textarea name="natureOfGoods" value={editData.natureOfGoods} onChange={handleChange} rows={3} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                      ) : (
+                        <div className="text-sm text-slate-900 mt-1 p-3 bg-slate-50 rounded-lg border border-slate-100 whitespace-pre-line">
+                          {booking.data.natureOfGoods || '—'}
+                        </div>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Special Handling Codes (SHC)</div>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {booking.data.shc ? booking.data.shc.split(',').map((code, i) => (
-                            <span key={i} className="px-2 py-0.5 bg-slate-100 text-slate-700 text-xs font-bold rounded border border-slate-200">
-                              {code.trim()}
-                            </span>
-                          )) : <span className="text-sm text-slate-500">—</span>}
-                        </div>
+                        {isEditing ? (
+                          <input type="text" name="shc" value={editData.shc} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {booking.data.shc ? booking.data.shc.split(',').map((code, i) => (
+                              <span key={i} className="px-2 py-0.5 bg-slate-100 text-slate-700 text-xs font-bold rounded border border-slate-200">
+                                {code.trim()}
+                              </span>
+                            )) : <span className="text-sm text-slate-500">—</span>}
+                          </div>
+                        )}
                       </div>
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Commodity Item No.</div>
-                        <div className="text-sm font-mono text-slate-900 mt-1">{booking.data.commodityItemNo || '—'}</div>
+                        {isEditing ? (
+                          <input type="text" name="commodityItemNo" value={editData.commodityItemNo || ''} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                        ) : (
+                          <div className="text-sm font-mono text-slate-900 mt-1">{booking.data.commodityItemNo || '—'}</div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -672,6 +823,148 @@ export default function BookingDetailsPage() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* TELEX TAB */}
+        {activeTab === 'telex' && (
+          <div className="space-y-6 print:block">
+            <div className="mb-4">
+              <h2 className="text-lg font-bold text-slate-900">Telex Messages</h2>
+              <p className="text-sm text-slate-500">Generate standard IATA messages for this booking.</p>
+            </div>
+            <TelexGenerator booking={booking} />
+          </div>
+        )}
+
+        {/* ACCOUNTING TAB */}
+        {activeTab === 'accounting' && (
+          <div className="space-y-6 print:block">
+            <div className="mb-4 flex justify-between items-center">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Tariffs & Accounting</h2>
+                <p className="text-sm text-slate-500">Manage rates, paid weight, and accounting status.</p>
+              </div>
+              {isEditing && (
+                <button
+                  onClick={() => {
+                    // Auto-calculate logic here
+                    const grossWeight = parseFloat(editData.weight || '0');
+                    const volume = parseFloat(editData.volume || '0');
+                    // Standard IATA volume to weight ratio: 1 cbm = 167 kg
+                    const volumeWeight = volume * 167;
+                    const chargeableWeight = Math.max(grossWeight, volumeWeight);
+                    
+                    // Mock rate calculation
+                    const ratePerKg = 5.50; // Example rate
+                    const totalAmount = chargeableWeight * ratePerKg;
+
+                    handleChange({ target: { name: 'chargeableWeight', value: chargeableWeight.toFixed(2) } } as any);
+                    handleChange({ target: { name: 'totalAmount', value: totalAmount.toFixed(2) } } as any);
+                  }}
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors flex items-center"
+                >
+                  <Calculator className="w-4 h-4 mr-2" />
+                  Auto-Calculate
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 font-bold text-slate-800 flex items-center">
+                  <Scale className="w-4 h-4 mr-2 text-slate-500" /> Weight & Rates
+                </div>
+                <div className="p-4 space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-xs font-medium text-slate-500 uppercase">Gross Weight</div>
+                      <div className="text-sm font-mono text-slate-900">{booking.data.weight || '0.0'} kg</div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500 uppercase">Volume Weight</div>
+                      <div className="text-sm font-mono text-slate-900">
+                        {((parseFloat(booking.data.volume || '0') * 167).toFixed(2))} kg
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="pt-4 border-t border-slate-100">
+                    <div className="text-xs font-medium text-slate-500 uppercase mb-1">Chargeable (Paid) Weight</div>
+                    {isEditing ? (
+                      <div className="flex items-center">
+                        <input 
+                          type="number" 
+                          name="chargeableWeight" 
+                          value={editData.chargeableWeight || ''} 
+                          onChange={handleChange} 
+                          className="block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" 
+                        />
+                        <span className="ml-2 text-sm text-slate-500">kg</span>
+                      </div>
+                    ) : (
+                      <div className="text-lg font-bold text-slate-900">{booking.data.chargeableWeight || '—'} kg</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 font-bold text-slate-800 flex items-center">
+                  <DollarSign className="w-4 h-4 mr-2 text-slate-500" /> Financials
+                </div>
+                <div className="p-4 space-y-4">
+                  <div>
+                    <div className="text-xs font-medium text-slate-500 uppercase mb-1">Total Amount</div>
+                    {isEditing ? (
+                      <div className="relative rounded-md shadow-sm">
+                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                          <span className="text-slate-500 sm:text-sm">$</span>
+                        </div>
+                        <input
+                          type="number"
+                          name="totalAmount"
+                          value={editData.totalAmount || ''}
+                          onChange={handleChange}
+                          className="block w-full rounded-md border-slate-300 pl-7 focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                          placeholder="0.00"
+                        />
+                      </div>
+                    ) : (
+                      <div className="text-2xl font-bold text-emerald-600">
+                        ${booking.data.totalAmount ? parseFloat(booking.data.totalAmount.toString()).toFixed(2) : '0.00'}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-100">
+                    <div className="text-xs font-medium text-slate-500 uppercase mb-1">Accounting Status</div>
+                    {isEditing ? (
+                      <select
+                        name="accountingStatus"
+                        value={editData.accountingStatus || 'Pending'}
+                        onChange={handleChange}
+                        className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                      >
+                        <option value="Pending">Pending</option>
+                        <option value="Invoiced">Invoiced</option>
+                        <option value="Paid">Paid</option>
+                        <option value="Overdue">Overdue</option>
+                      </select>
+                    ) : (
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        booking.data.accountingStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' :
+                        booking.data.accountingStatus === 'Invoiced' ? 'bg-blue-100 text-blue-800' :
+                        booking.data.accountingStatus === 'Overdue' ? 'bg-rose-100 text-rose-800' :
+                        'bg-amber-100 text-amber-800'
+                      }`}>
+                        {booking.data.accountingStatus || 'Pending'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
