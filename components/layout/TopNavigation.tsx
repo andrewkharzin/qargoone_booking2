@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plane, Package, Users, FileText, Settings, BarChart3, LayoutDashboard, Calendar, Box, DollarSign, Tag } from 'lucide-react';
+import { Plane, Package, Users, FileText, Settings, BarChart3, LayoutDashboard, Calendar, Box, DollarSign, Tag, Globe } from 'lucide-react';
 
 export function TopNavigation() {
   const pathname = usePathname();
@@ -13,6 +13,7 @@ export function TopNavigation() {
       <div className="px-6 flex items-center justify-between h-14">
         <nav className="flex space-x-1 overflow-x-auto no-scrollbar">
           <NavItem href="/" icon={<LayoutDashboard size={16} />} label="Dashboard" active={pathname === '/'} />
+          <NavItem href="/network" icon={<Globe size={16} />} label="Command Center" badge="AI" active={pathname === '/network'} />
           <NavItem href="/bookings" icon={<Package size={16} />} label="Bookings" active={pathname === '/bookings'} />
           <NavItem href="/flights" icon={<Plane size={16} />} label="Flights" active={pathname === '/flights'} />
           <NavItem href="/uld-planning" icon={<Box size={16} />} label="ULD Planning" badge="3D" active={pathname === '/uld-planning'} />

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plane, Package, Users, FileText, Settings, BarChart3, LayoutDashboard, Calendar, Box, Briefcase, Activity, DollarSign, Tag } from 'lucide-react';
+import { Plane, Package, Users, FileText, Settings, BarChart3, LayoutDashboard, Calendar, Box, Briefcase, Activity, DollarSign, Tag, Globe } from 'lucide-react';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -18,6 +18,7 @@ export function Sidebar() {
       <div className="flex-1 overflow-y-auto py-4">
         <nav className="space-y-1 px-3">
           <SidebarItem href="/" icon={<LayoutDashboard size={18} />} label="Dashboard" active={pathname === '/'} />
+          <SidebarItem href="/network" icon={<Globe size={18} />} label="Command Center" badge="AI" active={pathname === '/network'} />
           <SidebarItem href="/bookings" icon={<Package size={18} />} label="Bookings" active={pathname === '/bookings'} />
           <SidebarItem href="/flights" icon={<Plane size={18} />} label="Flights & Routing" active={pathname === '/flights'} />
           <SidebarItem href="/uld-planning" icon={<Box size={18} />} label="ULD Planning" badge="3D" active={pathname === '/uld-planning'} />

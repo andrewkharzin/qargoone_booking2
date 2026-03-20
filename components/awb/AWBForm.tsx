@@ -41,7 +41,7 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
     commodityItemNo: '8471',
     chargeableWeight: data?.weight?.toString() || '450.0',
     rateCharge: data?.rateCharge?.toString() || '4.50',
-    total: data?.weight && data?.rateCharge ? (data.weight * data.rateCharge).toFixed(2) : '2025.00',
+    total: data?.totalAmount ? data.totalAmount.toFixed(2) : (data?.weight && data?.rateCharge ? ((data.weight * data.rateCharge) + (data.fuelSurcharge || 0) + (data.securitySurcharge || 0)).toFixed(2) : '2025.00'),
     natureOfGoods: data?.natureOfGoods || 'COMPUTER PARTS\nCONSOLIDATION AS PER MANIFEST',
     signatureShipper: 'John Doe',
     signatureCarrier: 'Jane Smith',
@@ -393,6 +393,30 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
           <div className="col-span-3 p-1 flex flex-col">
             <input type="text" name="total" value={formData.total} onChange={handleChange} className="w-full text-right font-bold focus:outline-none focus:bg-blue-50 bg-transparent mb-2" />
             <textarea name="natureOfGoods" value={formData.natureOfGoods} onChange={handleChange} className="w-full flex-1 resize-none focus:outline-none focus:bg-blue-50 bg-transparent font-mono" />
+          </div>
+        </div>
+
+        {/* Row 8.5: Other Charges */}
+        <div className="col-span-12 border-b-2 border-black grid grid-cols-12 h-16">
+          <div className="col-span-6 border-r border-black p-1 flex flex-col">
+            <span className="text-[9px] font-bold">Other Charges</span>
+            <textarea 
+              name="otherCharges" 
+              value={[
+                data?.fuelSurcharge ? `MYC ${data.fuelSurcharge}` : '',
+                data?.securitySurcharge ? `XBC ${data.securitySurcharge}` : '',
+                data?.otherCharges || ''
+              ].filter(Boolean).join(' ')} 
+              readOnly
+              className="w-full flex-1 resize-none focus:outline-none focus:bg-blue-50 bg-transparent font-mono" 
+            />
+          </div>
+          <div className="col-span-6 p-1 flex flex-col">
+            <span className="text-[9px] font-bold">Total Other Charges Due Agent / Carrier</span>
+            <div className="flex-1 flex items-end justify-between">
+              <span className="text-[9px]">Total Prepaid: <span className="font-bold">{formData.total}</span></span>
+              <span className="text-[9px]">Total Collect: <span className="font-bold">0.00</span></span>
+            </div>
           </div>
         </div>
 

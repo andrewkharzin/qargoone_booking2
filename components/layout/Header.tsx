@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Bell, Search, User, Menu, LayoutPanelLeft, LayoutPanelTop, Plane, AlertCircle } from 'lucide-react';
+import { Bell, Search, User, Menu, LayoutPanelLeft, LayoutPanelTop, Plane, AlertCircle, LogOut } from 'lucide-react';
 import { useBooking } from '@/components/context/BookingContext';
+import { useAuth } from '@/components/context/AuthContext';
 
 export function Header({ toggleLayout, layoutMode }: { toggleLayout?: () => void, layoutMode?: 'sidebar' | 'header' }) {
   const { role, setRole, bookings, userAcceptChanges } = useBooking();
+  const { logout } = useAuth();
   const [showNotifications, setShowNotifications] = useState(false);
 
   const pendingNotifications = bookings.filter(b => b.status === 'PENDING_USER' && role === 'Forwarder');
@@ -113,6 +115,14 @@ export function Header({ toggleLayout, layoutMode }: { toggleLayout?: () => void
         <div className="h-8 w-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-medium">
           {role === 'Forwarder' ? 'FW' : 'AA'}
         </div>
+
+        <button 
+          onClick={logout}
+          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors flex items-center"
+          title="Sign Out"
+        >
+          <LogOut size={20} />
+        </button>
       </div>
     </header>
   );

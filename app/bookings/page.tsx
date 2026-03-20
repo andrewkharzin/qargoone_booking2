@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Filter, Download, Plus, FileText, MoreHorizontal, CheckCircle2, Clock, AlertTriangle, Edit, Eye, X, Plane, Package, Calendar } from 'lucide-react';
+import { Search, Filter, Download, Plus, FileText, MoreHorizontal, CheckCircle2, Clock, AlertTriangle, Edit, Eye, X, Plane, Package, Calendar, ChevronDown, ChevronUp, Network } from 'lucide-react';
 import { useBooking, Booking } from '@/components/context/BookingContext';
+import { EAWBFlowchart } from '@/components/cargo/EAWBFlowchart';
 
 export default function BookingsPage() {
   const router = useRouter();
@@ -12,6 +13,19 @@ export default function BookingsPage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [reviewBooking, setReviewBooking] = useState<Booking | null>(null);
   const [activeTab, setActiveTab] = useState('current');
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+
+  const toggleRow = (id: string) => {
+    setExpandedRows(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) {
+        newSet.delete(id);
+      } else {
+        newSet.add(id);
+      }
+      return newSet;
+    });
+  };
 
   const filteredBookings = bookings.filter(b => {
     const matchesSearch = b.awb.includes(searchTerm) || 
@@ -137,6 +151,7 @@ export default function BookingsPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200">
+                <th className="w-10 px-4 py-3"></th>
                 <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">AWB Number</th>
                 <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Routing</th>
                 <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Flight / Date</th>
@@ -148,9 +163,19 @@ export default function BookingsPage() {
             </thead>
             <tbody className="divide-y divide-slate-200">
               {filteredBookings.map((booking) => (
-                <tr key={booking.id} className="hover:bg-slate-50 transition-colors group">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
+                <React.Fragment key={booking.id}>
+                  <tr className="hover:bg-slate-50 transition-colors group">
+                    <td className="px-4 py-4 whitespace-nowrap">
+                      <button 
+                        onClick={() => toggleRow(booking.id)}
+                        className={`p-1.5 rounded-md transition-colors ${expandedRows.has(booking.id) ? 'bg-blue-100 text-blue-600' : 'hover:bg-slate-200 text-slate-500'}`}
+                        title="View Booking Stages Diagram"
+                      >
+                        <Network size={18} />
+                      </button>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
                       <FileText className="w-4 h-4 text-slate-400 mr-2" />
                       <button 
                         onClick={() => router.push(`/bookings/${booking.awb}`)}
@@ -201,10 +226,20 @@ export default function BookingsPage() {
                     )}
                   </td>
                 </tr>
+                {expandedRows.has(booking.id) && (
+                  <tr>
+                    <td colSpan={8} className="p-0 border-b border-slate-200 bg-slate-50/80">
+                      <div className="p-6 border-t border-slate-200">
+                        <EAWBFlowchart currentStatus={booking.status} />
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                </React.Fragment>
               ))}
               {filteredBookings.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
                     No bookings found matching your criteria.
                   </td>
                 </tr>

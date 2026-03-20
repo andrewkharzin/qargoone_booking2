@@ -4,10 +4,13 @@ import React, { useState, useEffect } from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { TopNavigation } from './TopNavigation';
+import { useAuth } from '../context/AuthContext';
+import { LoginPage } from '../auth/LoginPage';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [layoutMode, setLayoutMode] = useState<'sidebar' | 'header'>('sidebar');
   const [mounted, setMounted] = useState(false);
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -37,6 +40,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     );
+  }
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
   }
 
   if (layoutMode === 'sidebar') {

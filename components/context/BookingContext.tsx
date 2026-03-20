@@ -42,6 +42,8 @@ export interface BookingData {
   paperDocument: boolean;
   secureCargo: boolean;
   consolidation: boolean;
+  specialCargo?: boolean;
+  liveAnimals?: boolean;
   unNumber?: string;
   properShippingName?: string;
   dgrClass?: string;
@@ -54,6 +56,10 @@ export interface BookingData {
   chargeableWeight?: number;
   totalAmount?: number;
   accountingStatus?: 'Pending' | 'Invoiced' | 'Paid' | 'Overdue';
+  eAwbType?: 'EAW' | 'EAP' | 'ECC' | 'ECP' | 'ECX' | 'NONE';
+  fuelSurcharge?: number;
+  securitySurcharge?: number;
+  otherCharges?: string;
 }
 
 export interface HAWB {

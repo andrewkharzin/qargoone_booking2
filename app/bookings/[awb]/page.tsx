@@ -5,7 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, Printer, Download, FileText, MapPin, Plane, Package, 
   ShieldCheck, Clock, CheckCircle2, XCircle, AlertTriangle, User, 
-  Box, PlaneTakeoff, Link as LinkIcon, Edit, Eye, Calculator, Scale, DollarSign
+  Box, PlaneTakeoff, Link as LinkIcon, Edit, Eye, Calculator, Scale, DollarSign,
+  Network, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { useBooking, Booking } from '@/components/context/BookingContext';
 import { AWBForm } from '@/components/awb/AWBForm';
@@ -13,6 +14,7 @@ import { DGDForm } from '@/components/documents/DGDForm';
 import { CSDForm } from '@/components/documents/CSDForm';
 import { TelexGenerator } from '@/components/documents/TelexGenerator';
 import { FullAWBEditor } from '@/components/bookings/FullAWBEditor';
+import { EAWBFlowchart } from '@/components/cargo/EAWBFlowchart';
 
 export default function BookingDetailsPage() {
   const params = useParams();
@@ -26,6 +28,7 @@ export default function BookingDetailsPage() {
   const [editData, setEditData] = useState<Booking['data'] | null>(null);
   const [isAddingHawb, setIsAddingHawb] = useState(false);
   const [newHawb, setNewHawb] = useState({ hawbNumber: '', shipperName: '', consigneeName: '', pieces: 0, weight: 0, natureOfGoods: '' });
+  const [showDiagram, setShowDiagram] = useState(false);
   const { addHawb, removeHawb, updateBooking } = useBooking();
 
   useEffect(() => {
@@ -75,7 +78,7 @@ export default function BookingDetailsPage() {
 
   if (isEditing) {
     return (
-      <div className="pb-12 max-w-7xl mx-auto">
+      <div className="pb-12 w-full">
         <FullAWBEditor 
           editData={editData}
           handleChange={handleChange}
@@ -116,7 +119,7 @@ export default function BookingDetailsPage() {
         <div className="flex space-x-3">
           {booking.status === 'DRAFT' && !isEditing && (
             <button 
-              onClick={() => router.push(`/bookings/new?draftAwb=${booking.awb}`)}
+              onClick={() => setIsEditing(true)}
               className="flex items-center px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-sm"
             >
               <Edit className="w-4 h-4 mr-2" />
@@ -235,6 +238,28 @@ export default function BookingDetailsPage() {
           </div>
           <div className="text-lg font-bold text-slate-900 font-mono">{booking.data.volume} <span className="text-sm font-normal text-slate-500">m³</span></div>
         </div>
+      </div>
+
+      {/* Booking Stages Diagram (Collapsible) */}
+      <div className="mb-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print:hidden">
+        <button 
+          onClick={() => setShowDiagram(!showDiagram)}
+          className="w-full px-6 py-4 flex items-center justify-between bg-slate-50 hover:bg-slate-100 transition-colors"
+        >
+          <div className="flex items-center font-bold text-slate-800">
+            <Network className="w-5 h-5 mr-3 text-blue-600" />
+            Booking Stages Diagram
+          </div>
+          <div className="flex items-center text-sm text-slate-500 font-medium">
+            {showDiagram ? 'Hide Diagram' : 'Show Diagram'}
+            {showDiagram ? <ChevronUp className="w-5 h-5 ml-2" /> : <ChevronDown className="w-5 h-5 ml-2" />}
+          </div>
+        </button>
+        {showDiagram && (
+          <div className="p-6 border-t border-slate-200 bg-slate-50/50">
+            <EAWBFlowchart currentStatus={booking.status} />
+          </div>
+        )}
       </div>
 
       {/* Tabs */}
@@ -415,7 +440,7 @@ export default function BookingDetailsPage() {
                         )}
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-4 mb-4">
                       <div>
                         <div className="text-xs font-medium text-slate-500 uppercase">Flight Number</div>
                         {isEditing ? (
@@ -430,6 +455,25 @@ export default function BookingDetailsPage() {
                           <input type="date" name="date" value={editData.date} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
                         ) : (
                           <div className="text-sm font-medium text-slate-900">{booking.data.date || '—'}</div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div className="text-xs font-medium text-slate-500 uppercase">e-AWB Type</div>
+                        {isEditing ? (
+                          <select name="eAwbType" value={editData.eAwbType || 'NONE'} onChange={handleChange} className="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                            <option value="NONE">None (Paper AWB)</option>
+                            <option value="EAW">EAW (e-AWB without Pouch)</option>
+                            <option value="EAP">EAP (e-AWB with Pouch)</option>
+                            <option value="ECC">ECC (e-AWB entered by Airline)</option>
+                            <option value="ECP">ECP (Paper AWB entered by Airline)</option>
+                            <option value="ECX">ECX (Paper AWB entered by Airline)</option>
+                          </select>
+                        ) : (
+                          <div className="text-sm font-medium text-slate-900">
+                            {booking.data.eAwbType === 'NONE' || !booking.data.eAwbType ? 'None (Paper AWB)' : booking.data.eAwbType}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -849,15 +893,17 @@ export default function BookingDetailsPage() {
                 <button
                   onClick={() => {
                     // Auto-calculate logic here
-                    const grossWeight = parseFloat(editData.weight || '0');
-                    const volume = parseFloat(editData.volume || '0');
+                    const grossWeight = parseFloat(editData.weight?.toString() || '0');
+                    const volume = parseFloat(editData.volume?.toString() || '0');
                     // Standard IATA volume to weight ratio: 1 cbm = 167 kg
                     const volumeWeight = volume * 167;
                     const chargeableWeight = Math.max(grossWeight, volumeWeight);
                     
                     // Mock rate calculation
-                    const ratePerKg = 5.50; // Example rate
-                    const totalAmount = chargeableWeight * ratePerKg;
+                    const ratePerKg = parseFloat(editData.rateCharge?.toString() || '0');
+                    const fuel = parseFloat(editData.fuelSurcharge?.toString() || '0');
+                    const security = parseFloat(editData.securitySurcharge?.toString() || '0');
+                    const totalAmount = (chargeableWeight * ratePerKg) + fuel + security;
 
                     handleChange({ target: { name: 'chargeableWeight', value: chargeableWeight.toFixed(2) } } as any);
                     handleChange({ target: { name: 'totalAmount', value: totalAmount.toFixed(2) } } as any);
@@ -884,7 +930,7 @@ export default function BookingDetailsPage() {
                     <div>
                       <div className="text-xs font-medium text-slate-500 uppercase">Volume Weight</div>
                       <div className="text-sm font-mono text-slate-900">
-                        {((parseFloat(booking.data.volume || '0') * 167).toFixed(2))} kg
+                        {((Number(booking.data.volume) || 0) * 167).toFixed(2)} kg
                       </div>
                     </div>
                   </div>
@@ -934,6 +980,34 @@ export default function BookingDetailsPage() {
                       <div className="text-2xl font-bold text-emerald-600">
                         ${booking.data.totalAmount ? parseFloat(booking.data.totalAmount.toString()).toFixed(2) : '0.00'}
                       </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+                    <div>
+                      <div className="text-xs font-medium text-slate-500 uppercase mb-1">Fuel Surcharge (MY)</div>
+                      {isEditing ? (
+                        <input type="number" step="0.01" name="fuelSurcharge" value={editData.fuelSurcharge || ''} onChange={handleChange} className="block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                      ) : (
+                        <div className="text-sm font-medium text-slate-900">${booking.data.fuelSurcharge || '0.00'}</div>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500 uppercase mb-1">Security Surcharge (XB)</div>
+                      {isEditing ? (
+                        <input type="number" step="0.01" name="securitySurcharge" value={editData.securitySurcharge || ''} onChange={handleChange} className="block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" />
+                      ) : (
+                        <div className="text-sm font-medium text-slate-900">${booking.data.securitySurcharge || '0.00'}</div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-100">
+                    <div className="text-xs font-medium text-slate-500 uppercase mb-1">Other Charges (e.g. CG, CC, RA)</div>
+                    {isEditing ? (
+                      <input type="text" name="otherCharges" value={editData.otherCharges || ''} onChange={handleChange} className="block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm" placeholder="e.g. CG10.00" />
+                    ) : (
+                      <div className="text-sm font-medium text-slate-900">{booking.data.otherCharges || '—'}</div>
                     )}
                   </div>
 
