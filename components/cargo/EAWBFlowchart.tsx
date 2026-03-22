@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Info } from 'lucide-react';
+import { Info, CheckCircle2, XCircle, AlertTriangle, Lightbulb, ChevronRight } from 'lucide-react';
+import { Booking } from '@/components/context/BookingContext';
 
 type NodeType = 'box' | 'decision' | 'circle';
 type NodeRole = 'forwarder' | 'airline' | 'handler' | 'exception' | 'start';
@@ -120,21 +121,29 @@ const edges: FlowEdge[] = [
   { source: 'ecp_dec2', target: 'end', label: 'NO' },
 ];
 
-export function EAWBFlowchart({ currentStatus = 'PENDING' }: { currentStatus?: string }) {
+export function EAWBFlowchart({ currentStatus = 'PENDING', booking }: { currentStatus?: string, booking?: Booking }) {
   const [activeNode, setActiveNode] = useState<string | null>('initiate');
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
+  const [showHelper, setShowHelper] = useState(true);
 
   // Map booking status to a node
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
     switch (currentStatus) {
       case 'DRAFT': setActiveNode('initiate'); break;
+      case 'NN': setActiveNode('fwb_awb'); break;
       case 'PENDING_AIRLINE': setActiveNode('fwb_awb'); break;
+      case 'FMA': setActiveNode('fma'); break;
       case 'CONFIRMED': setActiveNode('fma'); break;
+      case 'FNA': setActiveNode('fna'); break;
       case 'REJECTED': setActiveNode('fna'); break;
+      case 'FOH': setActiveNode('foh'); break;
+      case 'RCS': setActiveNode('rcs'); break;
       case 'ARRIVED': setActiveNode('rcs'); break;
       case 'DELIVERED': setActiveNode('end'); break;
       default: setActiveNode('initiate');
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [currentStatus]);
 
   // Find path from start to active node
@@ -177,10 +186,208 @@ export function EAWBFlowchart({ currentStatus = 'PENDING' }: { currentStatus?: s
     return path;
   }, [activeNode]);
 
-  const getNodeColor = (role: NodeRole | 'decision', isActive: boolean) => {
-    if (isActive) return { fill: '#3b82f6', stroke: '#2563eb', text: '#ffffff' }; // Active blue
+  // Determine completed nodes based on booking data
+  const completedNodes = useMemo(() => {
+    const completed = new Set<string>(['start']);
+    if (!booking) return completed;
+
+    // Basic initiation
+    if (booking.data.shipperName && booking.data.consigneeName) {
+      completed.add('initiate');
+      completed.add('paper_dec');
+      
+      if (booking.data.paperDocument) {
+        completed.add('eap');
+      } else {
+        completed.add('eaw');
+      }
+
+      completed.add('secure_dec1');
+      if (booking.data.secureCargo) {
+        completed.add('ecsd');
+      }
+
+      completed.add('consol_dec');
+      if (booking.data.consolidation) {
+        completed.add('fwb_master');
+        if (booking.hawbs && booking.hawbs.length > 0) {
+          completed.add('fhl');
+        }
+      } else {
+        completed.add('fwb_awb');
+      }
+    }
+
+    // Advanced stages based on status
+    const advancedStatuses = ['FMA', 'CONFIRMED', 'FOH', 'RCS', 'ARRIVED', 'DELIVERED'];
+    if (advancedStatuses.includes(booking.status)) {
+      completed.add('connector1');
+      completed.add('connector1_start');
+      completed.add('data_quality');
+      completed.add('error_dec');
+      completed.add('fma');
+      completed.add('paper_req_dec');
+      if (booking.data.paperDocument) {
+        completed.add('ecp1');
+      } else {
+        completed.add('ecc');
+      }
+    }
+
+    if (['FOH', 'RCS', 'ARRIVED', 'DELIVERED'].includes(booking.status)) {
+      completed.add('reception_checks');
+      completed.add('reception_ok_dec');
+      completed.add('foh');
+      completed.add('warehouse_receipt');
+      completed.add('connector2');
+      completed.add('connector2_start');
+    }
+
+    if (['RCS', 'ARRIVED', 'DELIVERED'].includes(booking.status)) {
+      completed.add('acceptance_checks');
+      completed.add('secure_dec2');
+      completed.add('capture_security');
+      completed.add('acceptance_ok_dec');
+      completed.add('rcs');
+      completed.add('cargo_receipt');
+      completed.add('ecp_dec2');
+    }
+
+    if (booking.status === 'DELIVERED') {
+      completed.add('end');
+    }
+
+    return completed;
+  }, [booking]);
+
+  // Generate Missing Requirements
+  const missingRequirements = useMemo(() => {
+    if (!booking) return [];
+    const missing = [];
+    if (!booking.data.shipperName) missing.push('Shipper Details');
+    if (!booking.data.consigneeName) missing.push('Consignee Details');
+    if (!booking.data.natureOfGoods) missing.push('Nature of Goods');
+    if (!booking.data.accountingInfo) missing.push('Accounting Information');
+    if (booking.data.isDGR && !booking.data.unNumber) missing.push('UN Number for DGR Cargo');
+    if (booking.data.consolidation && (!booking.hawbs || booking.hawbs.length === 0)) missing.push('House Waybills (HAWB) for Consolidation');
+    return missing;
+  }, [booking]);
+
+  // Generate Recommendations
+  const recommendations = useMemo(() => {
+    if (!booking) return ['Complete the booking form to see recommendations.'];
+    const recs = [];
     
-    switch (role) {
+    if (missingRequirements.length > 0) {
+      recs.push('Fill in all missing requirements to proceed with the booking.');
+    } else if (booking.status === 'DRAFT') {
+      recs.push('All required fields are present. You can now submit the booking (Send FWB).');
+    }
+
+    if (booking.data.isDGR) {
+      recs.push('Dangerous Goods detected. Ensure DGD forms are physically attached or submitted via e-DGD.');
+    }
+
+    if (!booking.data.paperDocument) {
+      recs.push('e-AWB (EAW) selected. Verify that the destination airport and customs support paperless clearance.');
+    }
+
+    if (booking.status === 'FNA' || booking.status === 'REJECTED') {
+      recs.push('Booking rejected by airline (FNA). Review the error message, correct the data, and resubmit.');
+    }
+
+    if (booking.status === 'FMA' || booking.status === 'CONFIRMED') {
+      recs.push('Booking confirmed (FMA). Prepare the physical cargo for handover to the Ground Handling Agent.');
+    }
+
+    return recs;
+  }, [booking, missingRequirements]);
+
+  // Generate Checklists
+  const checklists = useMemo(() => {
+    if (!booking) return [];
+    const lists: { title: string; items: string[] }[] = [];
+
+    // eAWB vs Classic AWB
+    if (booking.data.eAwbType === 'EAW' || booking.data.eAwbType === 'EAP') {
+      lists.push({
+        title: 'e-AWB Checklist',
+        items: [
+          'Verify destination airport supports e-AWB.',
+          'Ensure FWB message is transmitted successfully (FMA received).',
+          ...(booking.data.eAwbType === 'EAP' ? ['Ensure physical pouch is attached (EAP).'] : []),
+        ]
+      });
+    } else {
+      lists.push({
+        title: 'Classic AWB Checklist',
+        items: [
+          'Print all original copies of the AWB.',
+          'Ensure signatures are present on the physical document.',
+          'Attach physical pouch with required documents.'
+        ]
+      });
+    }
+
+    // Consolidation
+    if (booking.data.consolidation) {
+      lists.push({
+        title: 'Consolidation Checklist',
+        items: [
+          'Ensure Master AWB (FWB) and all House AWBs (FHL) are transmitted.',
+          'Verify piece count and weight match between Master and sum of Houses.',
+          'Print consolidation manifest if required by destination.'
+        ]
+      });
+    }
+
+    // DGR
+    if (booking.data.isDGR) {
+      lists.push({
+        title: 'Dangerous Goods (DGR) Checklist',
+        items: [
+          'Verify UN Number, Proper Shipping Name, Class, and Packing Group.',
+          "Ensure Shipper's Declaration for Dangerous Goods (DGD) is signed and attached.",
+          'Check segregation requirements.',
+          'Apply appropriate DGR labels to packages.'
+        ]
+      });
+    }
+
+    // Live Animals (AVI)
+    if (booking.data.shc?.includes('AVI')) {
+      lists.push({
+        title: 'Live Animals (AVI) Checklist',
+        items: [
+          'Verify IATA Live Animals Regulations (LAR) compliance.',
+          "Ensure Shipper's Certification for Live Animals is attached.",
+          'Check health certificates and permits.',
+          'Confirm container meets LAR specifications.'
+        ]
+      });
+    }
+
+    // Special Shipments (PER, VAL, etc.)
+    const specialCodes = ['PER', 'VAL', 'VUN', 'HUM', ' फार्मा']; // Just checking a few common ones
+    if (booking.data.shc && specialCodes.some(code => booking.data.shc!.includes(code))) {
+      lists.push({
+        title: 'Special Handling Checklist',
+        items: [
+          'Verify specific handling codes (SHC) requirements.',
+          'Ensure temperature control requirements are documented (if applicable).',
+          'Arrange secure transport/storage (if VAL/VUN).'
+        ]
+      });
+    }
+
+    return lists;
+  }, [booking]);
+
+  const getNodeColor = (node: FlowNode, isActive: boolean, isCompleted: boolean) => {
+    if (isActive) return { fill: '#3b82f6', stroke: '#2563eb', text: '#ffffff' }; // Active blue
+    if (isCompleted) return { fill: '#dcfce7', stroke: '#22c55e', text: '#166534' }; // Completed green
+    
+    switch (node.role) {
       case 'forwarder': return { fill: '#ffffff', stroke: '#94a3b8', text: '#334155' };
       case 'airline': return { fill: '#e0f2fe', stroke: '#7dd3fc', text: '#0369a1' };
       case 'handler': return { fill: '#f1f5f9', stroke: '#cbd5e1', text: '#475569' };
@@ -213,178 +420,277 @@ export function EAWBFlowchart({ currentStatus = 'PENDING' }: { currentStatus?: s
           <p className="text-sm text-slate-500">Interactive state diagram of the booking lifecycle</p>
         </div>
         <div className="flex space-x-4 text-xs font-medium">
-          <div className="flex items-center"><div className="w-3 h-3 border border-slate-300 bg-white mr-1.5 rounded-sm"></div> Freight Forwarder</div>
-          <div className="flex items-center"><div className="w-3 h-3 border border-sky-300 bg-sky-100 mr-1.5 rounded-sm"></div> Airline</div>
-          <div className="flex items-center"><div className="w-3 h-3 border border-slate-300 bg-slate-100 mr-1.5 rounded-sm"></div> Ground Handler</div>
-          <div className="flex items-center"><div className="w-3 h-3 border border-yellow-400 bg-yellow-200 mr-1.5 rounded-sm"></div> Exception</div>
+          <div className="flex items-center"><div className="w-3 h-3 border border-green-500 bg-green-100 mr-1.5 rounded-sm"></div> Completed</div>
+          <div className="flex items-center"><div className="w-3 h-3 border border-blue-500 bg-blue-500 mr-1.5 rounded-sm"></div> Current Stage</div>
+          <div className="flex items-center"><div className="w-3 h-3 border border-slate-300 bg-white mr-1.5 rounded-sm"></div> Pending</div>
         </div>
       </div>
 
-      <div className="relative w-full overflow-x-auto overflow-y-hidden bg-slate-50/50 p-6 cursor-grab active:cursor-grabbing" style={{ minHeight: '800px' }}>
-        <svg width="1650" height="800" className="absolute top-6 left-6">
-          <defs>
-            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-              <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8" />
-            </marker>
-            <marker id="arrowhead-active" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-              <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6" />
-            </marker>
-          </defs>
-
-          {/* Edges */}
-          {edges.map((edge, i) => {
-            const sourceNode = nodes.find(n => n.id === edge.source)!;
-            const targetNode = nodes.find(n => n.id === edge.target)!;
-            const edgeId = `${edge.source}-${edge.target}`;
-            const isActive = activePath.has(edgeId);
-            const pathData = generatePath(sourceNode, targetNode);
-
-            return (
-              <g key={i}>
-                <motion.path
-                  d={pathData}
-                  fill="none"
-                  stroke={isActive ? "#3b82f6" : "#cbd5e1"}
-                  strokeWidth={isActive ? 3 : 2}
-                  markerEnd={`url(#${isActive ? 'arrowhead-active' : 'arrowhead'})`}
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.5, delay: isActive ? 0.2 : 0 }}
-                />
-                {edge.label && (
-                  <text
-                    x={sourceNode.x + 30}
-                    y={sourceNode.y + (targetNode.y > sourceNode.y ? 15 : targetNode.y < sourceNode.y ? -10 : -10)}
-                    fontSize="10"
-                    fontWeight="bold"
-                    fill={isActive ? "#2563eb" : "#64748b"}
-                    className="select-none"
-                  >
-                    {edge.label}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-
-          {/* Nodes */}
-          {nodes.map((node) => {
-            const isActive = activePath.has(node.id) || activeNode === node.id;
-            const isHovered = hoveredNode === node.id;
-            const colors = getNodeColor(node.role, isActive);
-
-            return (
-              <g 
-                key={node.id} 
-                transform={`translate(${node.x}, ${node.y})`}
-                onClick={() => setActiveNode(node.id)}
-                onMouseEnter={() => setHoveredNode(node.id)}
-                onMouseLeave={() => setHoveredNode(null)}
-                className="cursor-pointer"
-              >
-                {node.type === 'circle' && (
-                  <motion.circle
-                    r="20"
-                    fill={colors.fill}
-                    stroke={colors.stroke}
-                    strokeWidth="2"
-                    whileHover={{ scale: 1.1 }}
-                  />
-                )}
-                
-                {node.type === 'box' && (
-                  <motion.rect
-                    x="-60"
-                    y="-30"
-                    width="120"
-                    height="60"
-                    rx="6"
-                    fill={colors.fill}
-                    stroke={colors.stroke}
-                    strokeWidth={isActive ? 3 : 2}
-                    whileHover={{ scale: 1.05 }}
-                    className="shadow-sm"
-                  />
-                )}
-
-                {node.type === 'decision' && (
-                  <motion.polygon
-                    points="0,-25 25,0 0,25 -25,0"
-                    fill={colors.fill}
-                    stroke={colors.stroke}
-                    strokeWidth={isActive ? 3 : 2}
-                    whileHover={{ scale: 1.1 }}
-                  />
-                )}
-
-                {/* Text for Box and Circle */}
-                {node.type !== 'decision' && (
-                  <text
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fill={colors.text}
-                    fontSize={node.type === 'circle' ? "14" : "10"}
-                    fontWeight={isActive || node.type === 'circle' ? "bold" : "normal"}
-                    className="select-none pointer-events-none"
-                  >
-                    {node.label.split('\n').map((line, i, arr) => (
-                      <tspan x="0" dy={i === 0 ? `-${(arr.length - 1) * 6}` : "12"} key={i}>
-                        {line}
-                      </tspan>
-                    ))}
-                  </text>
-                )}
-
-                {/* Text for Decision (placed above) */}
-                {node.type === 'decision' && (
-                  <text
-                    x="0"
-                    y="-35"
-                    textAnchor="middle"
-                    fill={isActive ? "#1e40af" : "#475569"}
-                    fontSize="10"
-                    fontWeight="bold"
-                    className="select-none pointer-events-none"
-                  >
-                    {node.label.split('\n').map((line, i, arr) => (
-                      <tspan x="0" dy={i === 0 ? `-${(arr.length - 1) * 10}` : "10"} key={i}>
-                        {line}
-                      </tspan>
-                    ))}
-                  </text>
-                )}
-
-                {/* Info Icon for nodes with description */}
-                {node.description && isHovered && (
-                  <g transform="translate(45, -20)">
-                    <circle r="8" fill="#3b82f6" />
-                    <text textAnchor="middle" dominantBaseline="middle" fill="white" fontSize="10" fontWeight="bold">i</text>
-                  </g>
-                )}
-              </g>
-            );
-          })}
-        </svg>
-
-        {/* Floating Info Panel */}
-        <AnimatePresence>
-          {hoveredNode && nodes.find(n => n.id === hoveredNode)?.description && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              className="absolute bottom-6 right-6 bg-slate-900 text-white p-4 rounded-xl shadow-xl max-w-xs z-10 pointer-events-none"
-            >
-              <div className="flex items-start">
-                <Info className="w-5 h-5 text-blue-400 mr-3 shrink-0" />
-                <div>
-                  <h4 className="font-bold text-sm mb-1">{nodes.find(n => n.id === hoveredNode)?.label.replace(/\n/g, ' ')}</h4>
-                  <p className="text-xs text-slate-300">{nodes.find(n => n.id === hoveredNode)?.description}</p>
+      <div className="flex flex-col lg:flex-row overflow-hidden" style={{ maxHeight: '800px' }}>
+        {/* Helper & Recommendation Panel */}
+        {showHelper && booking && (
+          <div className="w-full lg:w-80 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50 p-5 flex flex-col shrink-0 overflow-y-auto">
+            <h4 className="font-bold text-slate-800 mb-4 flex items-center">
+              <AlertTriangle className="w-4 h-4 mr-2 text-amber-500" />
+              Booking Status Helper
+            </h4>
+            
+            <div className="mb-6">
+              <h5 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Missing Requirements</h5>
+              {missingRequirements.length > 0 ? (
+                <ul className="space-y-2">
+                  {missingRequirements.map((req, idx) => (
+                    <li key={idx} className="flex items-start text-sm text-slate-700">
+                      <XCircle className="w-4 h-4 text-red-500 mr-2 shrink-0 mt-0.5" />
+                      {req}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="flex items-center text-sm text-emerald-600 bg-emerald-50 p-2 rounded-lg border border-emerald-100">
+                  <CheckCircle2 className="w-4 h-4 mr-2 shrink-0" />
+                  All basic requirements met.
                 </div>
+              )}
+            </div>
+
+            <div className="mb-6">
+              <h5 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">AI Recommendations</h5>
+              <ul className="space-y-3">
+                {recommendations.map((rec, idx) => (
+                  <li key={idx} className="flex items-start text-sm text-slate-700 bg-blue-50/50 p-3 rounded-lg border border-blue-100">
+                    <Lightbulb className="w-4 h-4 text-blue-500 mr-2 shrink-0 mt-0.5" />
+                    {rec}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h5 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Checklists</h5>
+              <div className="space-y-4">
+                {checklists.map((list, idx) => (
+                  <div key={idx} className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm">
+                    <h6 className="font-bold text-sm text-slate-800 mb-2">{list.title}</h6>
+                    <ul className="space-y-2">
+                      {list.items.map((item, i) => (
+                        <li key={i} className="flex items-start text-sm text-slate-600">
+                          <div className="w-1.5 h-1.5 rounded-full bg-slate-400 mr-2 mt-1.5 shrink-0" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+          </div>
+        )}
+
+        {/* Diagram Area */}
+        <div className="relative flex-1 bg-slate-50/30 flex flex-col" style={{ minHeight: '600px' }}>
+          <div className="absolute top-4 left-4 z-20">
+            <button 
+              onClick={() => setShowHelper(!showHelper)}
+              className="bg-white border border-slate-200 shadow-sm rounded-md p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors"
+              title={showHelper ? "Hide Helper" : "Show Helper"}
+            >
+              <ChevronRight className={`w-4 h-4 transition-transform ${showHelper ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-auto p-6 cursor-grab active:cursor-grabbing">
+            <div style={{ width: '1650px', height: '800px', position: 'relative' }}>
+              <svg width="1650" height="800" className="absolute top-0 left-0">
+            <defs>
+              <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8" />
+              </marker>
+              <marker id="arrowhead-active" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6" />
+              </marker>
+              <marker id="arrowhead-completed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#22c55e" />
+              </marker>
+            </defs>
+
+            {/* Edges */}
+            {edges.map((edge, i) => {
+              const sourceNode = nodes.find(n => n.id === edge.source)!;
+              const targetNode = nodes.find(n => n.id === edge.target)!;
+              const edgeId = `${edge.source}-${edge.target}`;
+              const isActive = activePath.has(edgeId);
+              const isCompleted = completedNodes.has(edge.source) && completedNodes.has(edge.target);
+              const pathData = generatePath(sourceNode, targetNode);
+
+              let strokeColor = "#cbd5e1";
+              let marker = "arrowhead";
+              if (isActive) {
+                strokeColor = "#3b82f6";
+                marker = "arrowhead-active";
+              } else if (isCompleted) {
+                strokeColor = "#22c55e";
+                marker = "arrowhead-completed";
+              }
+
+              return (
+                <g key={i}>
+                  <motion.path
+                    d={pathData}
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeWidth={isActive || isCompleted ? 3 : 2}
+                    markerEnd={`url(#${marker})`}
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.5, delay: isActive ? 0.2 : 0 }}
+                  />
+                  {edge.label && (
+                    <text
+                      x={sourceNode.x + 30}
+                      y={sourceNode.y + (targetNode.y > sourceNode.y ? 15 : targetNode.y < sourceNode.y ? -10 : -10)}
+                      fontSize="10"
+                      fontWeight="bold"
+                      fill={isActive ? "#2563eb" : isCompleted ? "#166534" : "#64748b"}
+                      className="select-none"
+                    >
+                      {edge.label}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+
+            {/* Nodes */}
+            {nodes.map((node) => {
+              const isActive = activePath.has(node.id) || activeNode === node.id;
+              const isCompleted = completedNodes.has(node.id) && !isActive;
+              const isHovered = hoveredNode === node.id;
+              const colors = getNodeColor(node, isActive, isCompleted);
+
+              return (
+                <g 
+                  key={node.id} 
+                  transform={`translate(${node.x}, ${node.y})`}
+                  onClick={() => setActiveNode(node.id)}
+                  onMouseEnter={() => setHoveredNode(node.id)}
+                  onMouseLeave={() => setHoveredNode(null)}
+                  className="cursor-pointer"
+                >
+                  {node.type === 'circle' && (
+                    <motion.circle
+                      r="20"
+                      fill={colors.fill}
+                      stroke={colors.stroke}
+                      strokeWidth="2"
+                      whileHover={{ scale: 1.1 }}
+                    />
+                  )}
+                  
+                  {node.type === 'box' && (
+                    <motion.rect
+                      x="-60"
+                      y="-30"
+                      width="120"
+                      height="60"
+                      rx="6"
+                      fill={colors.fill}
+                      stroke={colors.stroke}
+                      strokeWidth={isActive || isCompleted ? 3 : 2}
+                      whileHover={{ scale: 1.05 }}
+                      className="shadow-sm"
+                    />
+                  )}
+
+                  {node.type === 'decision' && (
+                    <motion.polygon
+                      points="0,-25 25,0 0,25 -25,0"
+                      fill={colors.fill}
+                      stroke={colors.stroke}
+                      strokeWidth={isActive || isCompleted ? 3 : 2}
+                      whileHover={{ scale: 1.1 }}
+                    />
+                  )}
+
+                  {/* Text for Box and Circle */}
+                  {node.type !== 'decision' && (
+                    <text
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fill={colors.text}
+                      fontSize={node.type === 'circle' ? "14" : "10"}
+                      fontWeight={isActive || isCompleted || node.type === 'circle' ? "bold" : "normal"}
+                      className="select-none pointer-events-none"
+                    >
+                      {node.label.split('\n').map((line, i, arr) => (
+                        <tspan x="0" dy={i === 0 ? `-${(arr.length - 1) * 6}` : "12"} key={i}>
+                          {line}
+                        </tspan>
+                      ))}
+                    </text>
+                  )}
+
+                  {/* Text for Decision (placed above) */}
+                  {node.type === 'decision' && (
+                    <text
+                      x="0"
+                      y="-35"
+                      textAnchor="middle"
+                      fill={isActive ? "#1e40af" : isCompleted ? "#166534" : "#475569"}
+                      fontSize="10"
+                      fontWeight="bold"
+                      className="select-none pointer-events-none"
+                    >
+                      {node.label.split('\n').map((line, i, arr) => (
+                        <tspan x="0" dy={i === 0 ? `-${(arr.length - 1) * 10}` : "10"} key={i}>
+                          {line}
+                        </tspan>
+                      ))}
+                    </text>
+                  )}
+
+                  {/* Status Icons */}
+                  {isCompleted && node.type === 'box' && (
+                    <g transform="translate(45, -20)">
+                      <circle r="8" fill="#22c55e" />
+                      <path d="M-3 0 L-1 2 L3 -2" fill="none" stroke="white" strokeWidth="2" />
+                    </g>
+                  )}
+
+                  {/* Info Icon for nodes with description */}
+                  {node.description && isHovered && !isCompleted && (
+                    <g transform="translate(45, -20)">
+                      <circle r="8" fill="#3b82f6" />
+                      <text textAnchor="middle" dominantBaseline="middle" fill="white" fontSize="10" fontWeight="bold">i</text>
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+          </div>
+          </div>
+
+          {/* Floating Info Panel */}
+          <AnimatePresence>
+            {hoveredNode && nodes.find(n => n.id === hoveredNode)?.description && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="absolute bottom-6 right-6 bg-slate-900 text-white p-4 rounded-xl shadow-xl max-w-xs z-10 pointer-events-none"
+              >
+                <div className="flex items-start">
+                  <Info className="w-5 h-5 text-blue-400 mr-3 shrink-0" />
+                  <div>
+                    <h4 className="font-bold text-sm mb-1">{nodes.find(n => n.id === hoveredNode)?.label.replace(/\n/g, ' ')}</h4>
+                    <p className="text-xs text-slate-300">{nodes.find(n => n.id === hoveredNode)?.description}</p>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );

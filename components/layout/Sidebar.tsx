@@ -36,6 +36,7 @@ export function Sidebar() {
       
       <div className="p-4 border-t border-slate-800">
         <nav className="space-y-1">
+          <SidebarItem href="/profile" icon={<Users size={18} />} label="Profile" active={pathname === '/profile'} />
           <SidebarItem href="#" icon={<Settings size={18} />} label="Settings" />
         </nav>
       </div>

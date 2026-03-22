@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useReactToPrint } from 'react-to-print';
 import { 
   ArrowLeft, Printer, Download, FileText, MapPin, Plane, Package, 
   ShieldCheck, Clock, CheckCircle2, XCircle, AlertTriangle, User, 
@@ -13,6 +14,7 @@ import { AWBForm } from '@/components/awb/AWBForm';
 import { DGDForm } from '@/components/documents/DGDForm';
 import { CSDForm } from '@/components/documents/CSDForm';
 import { TelexGenerator } from '@/components/documents/TelexGenerator';
+import TelexMessages from '@/components/awb/TelexMessages';
 import { FullAWBEditor } from '@/components/bookings/FullAWBEditor';
 import { EAWBFlowchart } from '@/components/cargo/EAWBFlowchart';
 
@@ -30,6 +32,7 @@ export default function BookingDetailsPage() {
   const [newHawb, setNewHawb] = useState({ hawbNumber: '', shipperName: '', consigneeName: '', pieces: 0, weight: 0, natureOfGoods: '' });
   const [showDiagram, setShowDiagram] = useState(false);
   const { addHawb, removeHawb, updateBooking } = useBooking();
+  const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (params.awb) {
@@ -41,6 +44,21 @@ export default function BookingDetailsPage() {
       }
     }
   }, [params.awb, getBookingByAwb]);
+
+  const handlePrint = useReactToPrint({
+    documentTitle: `Booking_${booking?.awb || 'Document'}`,
+  });
+
+  const handleExportData = () => {
+    if (!booking) return;
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(booking, null, 2));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href",     dataStr);
+    downloadAnchorNode.setAttribute("download", `booking_${booking.awb}.json`);
+    document.body.appendChild(downloadAnchorNode); // required for firefox
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+  };
 
   if (!booking || !editData) {
     return (
@@ -57,10 +75,6 @@ export default function BookingDetailsPage() {
       </div>
     );
   }
-
-  const handlePrint = () => {
-    window.print();
-  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -157,13 +171,16 @@ export default function BookingDetailsPage() {
           {!isEditing && (
             <>
               <button 
-                onClick={handlePrint}
+                onClick={() => handlePrint({ contentRef: printRef })}
                 className="flex items-center px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-sm"
               >
                 <Printer className="w-4 h-4 mr-2 text-slate-500" />
                 Print
               </button>
-              <button className="flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-blue-700 shadow-sm">
+              <button 
+                onClick={handleExportData}
+                className="flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg text-sm font-medium text-white hover:bg-blue-700 shadow-sm"
+              >
                 <Download className="w-4 h-4 mr-2" />
                 Export Data
               </button>
@@ -257,7 +274,7 @@ export default function BookingDetailsPage() {
         </button>
         {showDiagram && (
           <div className="p-6 border-t border-slate-200 bg-slate-50/50">
-            <EAWBFlowchart currentStatus={booking.status} />
+            <EAWBFlowchart currentStatus={booking.status} booking={booking} />
           </div>
         )}
       </div>
@@ -878,6 +895,11 @@ export default function BookingDetailsPage() {
               <p className="text-sm text-slate-500">Generate standard IATA messages for this booking.</p>
             </div>
             <TelexGenerator booking={booking} />
+            
+            <div className="mt-8">
+              <h2 className="text-lg font-bold text-slate-900 mb-4">EDI Message Center</h2>
+              <TelexMessages bookingId={booking.id} awb={booking.awb} />
+            </div>
           </div>
         )}
 
@@ -1042,6 +1064,11 @@ export default function BookingDetailsPage() {
           </div>
         )}
 
+      </div>
+
+      {/* Hidden AWB for printing */}
+      <div className="hidden print:block" ref={printRef}>
+        <AWBForm awbNumber={booking.awb} isNew={false} txHash={booking.id} data={booking.data} />
       </div>
     </div>
   );

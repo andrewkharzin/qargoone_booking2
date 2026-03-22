@@ -26,6 +26,7 @@ export function TopNavigation() {
         </nav>
         
         <div className="flex items-center pl-4 border-l border-slate-800">
+          <NavItem href="/profile" icon={<Users size={16} />} label="Profile" active={pathname === '/profile'} />
           <NavItem href="#" icon={<Settings size={16} />} label="Settings" />
         </div>
       </div>

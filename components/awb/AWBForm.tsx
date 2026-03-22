@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { ShieldCheck, Link as LinkIcon } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { ShieldCheck, Link as LinkIcon, Printer, Globe, Plane } from 'lucide-react';
+import { useReactToPrint } from 'react-to-print';
 
 interface AWBFormProps {
   awbNumber?: string;
@@ -11,6 +12,12 @@ interface AWBFormProps {
 export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: AWBFormProps) {
   // A standard IATA AWB has a very specific layout.
   // We will recreate a digital version of this layout using CSS Grid.
+  
+  const printRef = useRef<HTMLDivElement>(null);
+  
+  const handlePrint = useReactToPrint({
+    documentTitle: `AWB_${awbNumber || 'Document'}`,
+  });
 
   const [formData, setFormData] = useState({
     awbPrefix: awbNumber.split('-')[0] || '125',
@@ -21,7 +28,7 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
     shipperAccount: '',
     consigneeName: data?.consigneeName || 'Tech Imports Inc\n456 Receiver Blvd\nNew York, NY, USA',
     consigneeAccount: '',
-    issuingCarrierName: 'AeroCargo Airlines\nLondon Heathrow Airport',
+    issuingCarrierName: 'AeroNexus\nLondon Heathrow Airport',
     agentName: data?.agentName || 'Fast Freight Forwarders',
     agentIataCode: data?.agentIataCode || '98-7 6543 21',
     agentAccount: '',
@@ -55,93 +62,117 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
   };
 
   return (
-    <div className="relative bg-white text-black p-8 shadow-2xl max-w-5xl w-full mx-auto font-sans text-xs border border-slate-300 print:shadow-none print:border-none print:p-0">
-      
-      {txHash && (
-        <div className="absolute -top-6 -right-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 rounded-lg shadow-lg flex flex-col items-end print:static print:shadow-none print:border-none print:bg-transparent print:p-0 print:mb-4 print:items-start">
-          <div className="flex items-center font-bold text-sm">
-            <ShieldCheck className="w-4 h-4 mr-1 text-emerald-600" />
-            Blockchain Verified e-AWB
-          </div>
-          <div className="flex items-center text-[10px] mt-1 text-emerald-600 font-mono">
-            <LinkIcon className="w-3 h-3 mr-1" />
-            {txHash}
-          </div>
-        </div>
-      )}
-
-      {/* Header Row */}
-      <div className="flex justify-between items-start mb-4 border-b-2 border-black pb-2">
-        <div className="flex space-x-4">
-          <div className="font-mono text-lg font-bold">
-            <input 
-              type="text" 
-              name="awbPrefix" 
-              value={formData.awbPrefix} 
-              onChange={handleChange} 
-              className="w-12 border-b border-dashed border-slate-400 focus:outline-none focus:border-blue-500 bg-transparent" 
-              maxLength={3}
-            />
-            <span className="mx-1">-</span>
-            <input 
-              type="text" 
-              name="airportOfDeparture" 
-              value={formData.airportOfDeparture} 
-              onChange={handleChange} 
-              className="w-12 border-b border-dashed border-slate-400 focus:outline-none focus:border-blue-500 bg-transparent text-center" 
-              maxLength={3}
-            />
-            <span className="mx-1">-</span>
-            <input 
-              type="text" 
-              name="awbSerial" 
-              value={formData.awbSerial} 
-              onChange={handleChange} 
-              className="w-32 border-b border-dashed border-slate-400 focus:outline-none focus:border-blue-500 bg-transparent" 
-              maxLength={8}
-            />
-          </div>
-        </div>
-        <div className="text-right">
-          <h2 className="text-xl font-bold tracking-widest uppercase">Air Waybill</h2>
-          <p className="text-[10px] text-slate-600">Issued by</p>
-          <p className="font-bold text-sm">AeroCargo Airlines</p>
-        </div>
+    <div className="relative">
+      {/* Print Button - Only visible on screen */}
+      <div className="absolute top-0 right-0 -mt-12 print:hidden z-10">
+        <button 
+          onClick={() => handlePrint({ contentRef: printRef })}
+          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 transition-colors font-medium text-sm"
+        >
+          <Printer className="w-4 h-4 mr-2" />
+          Print AWB
+        </button>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-12 gap-0 border-2 border-black">
+      <div ref={printRef} className="relative bg-white text-black p-8 shadow-2xl max-w-5xl w-full mx-auto font-sans text-xs border border-slate-300 print:shadow-none print:border-none print:p-0">
         
-        {/* Row 1: Shipper */}
-        <div className="col-span-6 border-r border-b border-black p-1 flex flex-col h-24">
-          <div className="flex justify-between">
-            <span className="text-[9px] font-bold">Shipper&apos;s Name and Address</span>
-            <span className="text-[9px]">Shipper&apos;s Account Number</span>
+        {txHash && (
+          <div className="absolute -top-6 -right-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 rounded-lg shadow-lg flex flex-col items-end print:static print:shadow-none print:border-none print:bg-transparent print:p-0 print:mb-4 print:items-start">
+            <div className="flex items-center font-bold text-sm">
+              <ShieldCheck className="w-4 h-4 mr-1 text-emerald-600" />
+              Blockchain Verified e-AWB
+            </div>
+            <div className="flex items-center text-[10px] mt-1 text-emerald-600 font-mono">
+              <LinkIcon className="w-3 h-3 mr-1" />
+              {txHash}
+            </div>
           </div>
-          <div className="flex-1 flex mt-1">
-            <textarea 
-              name="shipperName" 
-              value={formData.shipperName} 
-              onChange={handleChange} 
-              className="flex-1 resize-none focus:outline-none focus:bg-blue-50 bg-transparent"
-            />
-            <input 
-              type="text" 
-              name="shipperAccount" 
-              value={formData.shipperAccount} 
-              onChange={handleChange} 
-              className="w-24 border-l border-slate-200 pl-1 focus:outline-none focus:bg-blue-50 bg-transparent"
-            />
+        )}
+
+        {/* Header Row */}
+        <div className="flex justify-between items-start mb-4 border-b-2 border-black pb-2">
+          <div className="flex space-x-4">
+            <div className="font-mono text-lg font-bold">
+              <input 
+                type="text" 
+                name="awbPrefix" 
+                value={formData.awbPrefix} 
+                onChange={handleChange} 
+                className="w-12 border-b border-dashed border-slate-400 focus:outline-none focus:border-blue-500 bg-transparent" 
+                maxLength={3}
+              />
+              <span className="mx-1">-</span>
+              <input 
+                type="text" 
+                name="airportOfDeparture" 
+                value={formData.airportOfDeparture} 
+                onChange={handleChange} 
+                className="w-12 border-b border-dashed border-slate-400 focus:outline-none focus:border-blue-500 bg-transparent text-center" 
+                maxLength={3}
+              />
+              <span className="mx-1">-</span>
+              <input 
+                type="text" 
+                name="awbSerial" 
+                value={formData.awbSerial} 
+                onChange={handleChange} 
+                className="w-32 border-b border-dashed border-slate-400 focus:outline-none focus:border-blue-500 bg-transparent" 
+                maxLength={8}
+              />
+            </div>
+          </div>
+          <div className="text-right flex flex-col items-end">
+            <h2 className="text-xl font-bold tracking-widest uppercase">Air Waybill</h2>
+            <p className="text-[10px] text-slate-600 mt-1">Issued by</p>
+            
+            {/* AeroNexus Logo */}
+            <div className="flex items-center mt-1 mb-1">
+              <div className="relative flex items-center justify-center w-8 h-8 mr-2">
+                <Globe className="w-8 h-8 text-blue-600 absolute" strokeWidth={1.5} />
+                <Plane className="w-5 h-5 text-slate-800 absolute transform -rotate-45 translate-x-1 -translate-y-1" strokeWidth={2} fill="currentColor" />
+              </div>
+              <div className="flex flex-col items-start">
+                <span className="font-black text-lg tracking-tight text-blue-700 leading-none">Aero<span className="text-slate-700">Nexus</span></span>
+              </div>
+            </div>
+            
+            <p className="font-bold text-sm">AeroNexus</p>
           </div>
         </div>
-        <div className="col-span-6 border-b border-black p-1 text-[9px]">
-          <p>Not negotiable</p>
-          <h3 className="font-bold text-sm my-1 uppercase">Air Waybill</h3>
-          <p className="text-[8px] leading-tight text-slate-600">
-            Issued by AeroCargo Airlines. Copies 1, 2 and 3 of this Air Waybill are originals and have the same validity.
-            It is agreed that the goods described herein are accepted in apparent good order and condition (except as noted) for carriage SUBJECT TO THE CONDITIONS OF CONTRACT ON THE REVERSE HEREOF.
-          </p>
-        </div>
+
+        {/* Main Grid */}
+        <div className="grid grid-cols-12 gap-0 border-2 border-black">
+          
+          {/* Row 1: Shipper */}
+          <div className="col-span-6 border-r border-b border-black p-1 flex flex-col h-24">
+            <div className="flex justify-between">
+              <span className="text-[9px] font-bold">Shipper&apos;s Name and Address</span>
+              <span className="text-[9px]">Shipper&apos;s Account Number</span>
+            </div>
+            <div className="flex-1 flex mt-1">
+              <textarea 
+                name="shipperName" 
+                value={formData.shipperName} 
+                onChange={handleChange} 
+                className="flex-1 resize-none focus:outline-none focus:bg-blue-50 bg-transparent"
+              />
+              <input 
+                type="text" 
+                name="shipperAccount" 
+                value={formData.shipperAccount} 
+                onChange={handleChange} 
+                className="w-24 border-l border-slate-200 pl-1 focus:outline-none focus:bg-blue-50 bg-transparent"
+              />
+            </div>
+          </div>
+          <div className="col-span-6 border-b border-black p-1 text-[9px]">
+            <p>Not negotiable</p>
+            <h3 className="font-bold text-sm my-1 uppercase">Air Waybill</h3>
+            <p className="text-[8px] leading-tight text-slate-600">
+              Issued by AeroNexus. Copies 1, 2 and 3 of this Air Waybill are originals and have the same validity.
+              It is agreed that the goods described herein are accepted in apparent good order and condition (except as noted) for carriage SUBJECT TO THE CONDITIONS OF CONTRACT ON THE REVERSE HEREOF.
+            </p>
+          </div>
 
         {/* Row 2: Consignee */}
         <div className="col-span-6 border-r border-b border-black p-1 flex flex-col h-24">
@@ -452,6 +483,7 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
         </div>
 
       </div>
+    </div>
     </div>
   );
 }

@@ -17,14 +17,6 @@ export function LoginPage() {
   const [copied, setCopied] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Generate a new super phrase every 24 hours (simulated)
-  useEffect(() => {
-    generateNewPhrase();
-    // In a real app, this would be synced with a backend
-    const interval = setInterval(generateNewPhrase, 24 * 60 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, []);
-
   const generateNewPhrase = () => {
     const words = ['cargo', 'flight', 'secure', 'alpha', 'delta', 'echo', 'bravo', 'charlie', 'tango', 'zulu', 'sky', 'route', 'manifest', 'weight', 'balance'];
     const phrase = Array.from({ length: 4 }, () => words[Math.floor(Math.random() * words.length)]).join('-');
@@ -34,6 +26,16 @@ export function LoginPage() {
     expiry.setHours(expiry.getHours() + 24);
     setPhraseExpiry(expiry);
   };
+
+  // Generate a new super phrase every 24 hours (simulated)
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
+    generateNewPhrase();
+    // In a real app, this would be synced with a backend
+    const interval = setInterval(generateNewPhrase, 24 * 60 * 60 * 1000);
+    return () => clearInterval(interval);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   const handleCopyPhrase = () => {
     navigator.clipboard.writeText(generatedPhrase);

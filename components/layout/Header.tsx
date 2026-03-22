@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Bell, Search, User, Menu, LayoutPanelLeft, LayoutPanelTop, Plane, AlertCircle, LogOut } from 'lucide-react';
 import { useBooking } from '@/components/context/BookingContext';
 import { useAuth } from '@/components/context/AuthContext';
@@ -112,9 +113,9 @@ export function Header({ toggleLayout, layoutMode }: { toggleLayout?: () => void
           )}
         </div>
 
-        <div className="h-8 w-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-medium">
+        <Link href="/profile" className="h-8 w-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-medium hover:bg-slate-300 transition-colors cursor-pointer" title="User Profile">
           {role === 'Forwarder' ? 'FW' : 'AA'}
-        </div>
+        </Link>
 
         <button 
           onClick={logout}

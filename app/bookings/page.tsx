@@ -230,7 +230,7 @@ export default function BookingsPage() {
                   <tr>
                     <td colSpan={8} className="p-0 border-b border-slate-200 bg-slate-50/80">
                       <div className="p-6 border-t border-slate-200">
-                        <EAWBFlowchart currentStatus={booking.status} />
+                        <EAWBFlowchart currentStatus={booking.status} booking={booking} />
                       </div>
                     </td>
                   </tr>
