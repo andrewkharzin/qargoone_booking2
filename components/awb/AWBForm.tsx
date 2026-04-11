@@ -1,6 +1,5 @@
 import React, { useState, useRef } from 'react';
 import { ShieldCheck, Link as LinkIcon, Printer, Globe, Plane } from 'lucide-react';
-import { useReactToPrint } from 'react-to-print';
 
 interface AWBFormProps {
   awbNumber?: string;
@@ -13,12 +12,6 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
   // A standard IATA AWB has a very specific layout.
   // We will recreate a digital version of this layout using CSS Grid.
   
-  const printRef = useRef<HTMLDivElement>(null);
-  
-  const handlePrint = useReactToPrint({
-    documentTitle: `AWB_${awbNumber || 'Document'}`,
-  });
-
   const [formData, setFormData] = useState({
     awbPrefix: awbNumber.split('-')[0] || '125',
     awbSerial: awbNumber.split('-')[1] || '',
@@ -63,21 +56,10 @@ export function AWBForm({ awbNumber = '', isNew = false, txHash = null, data }: 
 
   return (
     <div className="relative">
-      {/* Print Button - Only visible on screen */}
-      <div className="absolute top-0 right-0 -mt-12 print:hidden z-10">
-        <button 
-          onClick={() => handlePrint({ contentRef: printRef })}
-          className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg shadow hover:bg-blue-700 transition-colors font-medium text-sm"
-        >
-          <Printer className="w-4 h-4 mr-2" />
-          Print AWB
-        </button>
-      </div>
-
-      <div ref={printRef} className="relative bg-white text-black p-8 shadow-2xl max-w-5xl w-full mx-auto font-sans text-xs border border-slate-300 print:shadow-none print:border-none print:p-0">
+      <div className="relative bg-white text-black p-8 shadow-2xl max-w-5xl w-full mx-auto font-sans text-xs border border-slate-300 print:shadow-none print:border-none print:p-0">
         
         {txHash && (
-          <div className="absolute -top-6 -right-6 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 rounded-lg shadow-lg flex flex-col items-end print:static print:shadow-none print:border-none print:bg-transparent print:p-0 print:mb-4 print:items-start">
+          <div className="absolute top-4 right-4 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 rounded-lg shadow-lg flex flex-col items-end print:static print:shadow-none print:border-none print:bg-transparent print:p-0 print:mb-4 print:items-start z-10">
             <div className="flex items-center font-bold text-sm">
               <ShieldCheck className="w-4 h-4 mr-1 text-emerald-600" />
               Blockchain Verified e-AWB

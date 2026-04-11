@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useReactToPrint } from 'react-to-print';
 import { 
   ArrowLeft, Printer, Download, FileText, MapPin, Plane, Package, 
   ShieldCheck, Clock, CheckCircle2, XCircle, AlertTriangle, User, 
@@ -31,8 +30,9 @@ export default function BookingDetailsPage() {
   const [isAddingHawb, setIsAddingHawb] = useState(false);
   const [newHawb, setNewHawb] = useState({ hawbNumber: '', shipperName: '', consigneeName: '', pieces: 0, weight: 0, natureOfGoods: '' });
   const [showDiagram, setShowDiagram] = useState(false);
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [printDocumentType, setPrintDocumentType] = useState<'AWB' | 'CSD' | 'DGD' | null>(null);
   const { addHawb, removeHawb, updateBooking } = useBooking();
-  const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (params.awb) {
@@ -45,9 +45,18 @@ export default function BookingDetailsPage() {
     }
   }, [params.awb, getBookingByAwb]);
 
-  const handlePrint = useReactToPrint({
-    documentTitle: `Booking_${booking?.awb || 'Document'}`,
-  });
+  // Handle native printing
+  useEffect(() => {
+    if (printDocumentType) {
+      // Give React a moment to render the print-specific DOM changes
+      const timer = setTimeout(() => {
+        window.print();
+        // Reset after print dialog closes
+        setPrintDocumentType(null);
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [printDocumentType]);
 
   const handleExportData = () => {
     if (!booking) return;
@@ -107,9 +116,9 @@ export default function BookingDetailsPage() {
   }
 
   return (
-    <div className="pb-12">
+    <div className={`pb-12 ${printDocumentType ? 'print:bg-white' : ''}`}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 print:hidden">
+      <div className={`flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 ${printDocumentType ? 'hidden print:hidden' : 'print:hidden'}`}>
         <div className="flex items-center">
           <button 
             onClick={() => router.push('/bookings')}
@@ -171,7 +180,7 @@ export default function BookingDetailsPage() {
           {!isEditing && (
             <>
               <button 
-                onClick={() => handlePrint({ contentRef: printRef })}
+                onClick={() => setShowPrintModal(true)}
                 className="flex items-center px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-sm"
               >
                 <Printer className="w-4 h-4 mr-2 text-slate-500" />
@@ -191,7 +200,7 @@ export default function BookingDetailsPage() {
 
       {/* Action Required Banner */}
       {isActionRequired && (
-        <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start justify-between print:hidden">
+        <div className={`mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start justify-between ${printDocumentType ? 'hidden print:hidden' : 'print:hidden'}`}>
           <div className="flex items-start">
             <div className="bg-amber-100 p-2 rounded-lg mr-4">
               <AlertTriangle className="w-6 h-6 text-amber-600" />
@@ -221,7 +230,7 @@ export default function BookingDetailsPage() {
       )}
 
       {/* Quick Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6 print:hidden">
+      <div className={`grid grid-cols-2 md:grid-cols-5 gap-4 mb-6 ${printDocumentType ? 'hidden print:hidden' : 'print:hidden'}`}>
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <div className="text-xs font-medium text-slate-500 uppercase mb-1 flex items-center">
             <MapPin className="w-3.5 h-3.5 mr-1" /> Routing
@@ -258,7 +267,7 @@ export default function BookingDetailsPage() {
       </div>
 
       {/* Booking Stages Diagram (Collapsible) */}
-      <div className="mb-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden print:hidden">
+      <div className={`mb-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden ${printDocumentType ? 'hidden print:hidden' : 'print:hidden'}`}>
         <button 
           onClick={() => setShowDiagram(!showDiagram)}
           className="w-full px-6 py-4 flex items-center justify-between bg-slate-50 hover:bg-slate-100 transition-colors"
@@ -280,7 +289,7 @@ export default function BookingDetailsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-slate-200 mb-6 print:hidden">
+      <div className={`border-b border-slate-200 mb-6 ${printDocumentType ? 'hidden print:hidden' : 'print:hidden'}`}>
         <nav className="-mb-px flex space-x-8">
           <button
             onClick={() => setActiveTab('details')}
@@ -354,7 +363,7 @@ export default function BookingDetailsPage() {
       </div>
 
       {/* Tab Content */}
-      <div className="print:block">
+      <div className={printDocumentType ? 'hidden print:hidden' : 'print:block'}>
         
         {/* DETAILS TAB */}
         {(activeTab === 'details' || typeof window === 'undefined') && (
@@ -1066,10 +1075,107 @@ export default function BookingDetailsPage() {
 
       </div>
 
+      {/* Print Modal */}
+      {showPrintModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="text-lg font-semibold text-slate-900">Print Documents</h3>
+              <button 
+                onClick={() => setShowPrintModal(false)}
+                className="text-slate-400 hover:text-slate-600"
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-3">
+              <p className="text-sm text-slate-500 mb-4">Select the document you want to print for this booking.</p>
+              
+              <button 
+                onClick={() => {
+                  setPrintDocumentType('AWB');
+                  setShowPrintModal(false);
+                }}
+                className="w-full flex items-center justify-between p-4 border border-slate-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-colors text-left"
+              >
+                <div className="flex items-center">
+                  <FileText className="w-5 h-5 text-blue-600 mr-3" />
+                  <div>
+                    <div className="font-medium text-slate-900">Airway Bill (AWB)</div>
+                    <div className="text-xs text-slate-500">Standard IATA format</div>
+                  </div>
+                </div>
+                <Printer className="w-4 h-4 text-slate-400" />
+              </button>
+
+              {booking.data.secureCargo && (
+                <button 
+                  onClick={() => {
+                    setPrintDocumentType('CSD');
+                    setShowPrintModal(false);
+                  }}
+                  className="w-full flex items-center justify-between p-4 border border-slate-200 rounded-lg hover:border-emerald-500 hover:bg-emerald-50 transition-colors text-left"
+                >
+                  <div className="flex items-center">
+                    <ShieldCheck className="w-5 h-5 text-emerald-600 mr-3" />
+                    <div>
+                      <div className="font-medium text-slate-900">e-CSD</div>
+                      <div className="text-xs text-slate-500">Consignment Security Declaration</div>
+                    </div>
+                  </div>
+                  <Printer className="w-4 h-4 text-slate-400" />
+                </button>
+              )}
+
+              {booking.data.isDGR && (
+                <button 
+                  onClick={() => {
+                    setPrintDocumentType('DGD');
+                    setShowPrintModal(false);
+                  }}
+                  className="w-full flex items-center justify-between p-4 border border-slate-200 rounded-lg hover:border-rose-500 hover:bg-rose-50 transition-colors text-left"
+                >
+                  <div className="flex items-center">
+                    <AlertTriangle className="w-5 h-5 text-rose-600 mr-3" />
+                    <div>
+                      <div className="font-medium text-slate-900">DGD</div>
+                      <div className="text-xs text-slate-500">Dangerous Goods Declaration</div>
+                    </div>
+                  </div>
+                  <Printer className="w-4 h-4 text-slate-400" />
+                </button>
+              )}
+            </div>
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+              <button 
+                onClick={() => setShowPrintModal(false)}
+                className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Hidden AWB for printing */}
-      <div className="hidden print:block" ref={printRef}>
+      <div className={`bg-white ${printDocumentType === 'AWB' ? 'fixed inset-0 z-[100] overflow-y-auto print:static print:z-auto print:overflow-visible block print:block' : 'hidden print:hidden'}`}>
         <AWBForm awbNumber={booking.awb} isNew={false} txHash={booking.id} data={booking.data} />
       </div>
+
+      {/* Hidden CSD for printing */}
+      {booking.data.secureCargo && (
+        <div className={`bg-white ${printDocumentType === 'CSD' ? 'fixed inset-0 z-[100] overflow-y-auto print:static print:z-auto print:overflow-visible block print:block' : 'hidden print:hidden'}`}>
+          <CSDForm awbNumber={booking.awb} data={booking.data} />
+        </div>
+      )}
+
+      {/* Hidden DGD for printing */}
+      {booking.data.isDGR && (
+        <div className={`bg-white ${printDocumentType === 'DGD' ? 'fixed inset-0 z-[100] overflow-y-auto print:static print:z-auto print:overflow-visible block print:block' : 'hidden print:hidden'}`}>
+          <DGDForm data={booking.data} />
+        </div>
+      )}
     </div>
   );
 }

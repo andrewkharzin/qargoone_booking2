@@ -7,6 +7,7 @@ import { PartyProvider } from '@/components/context/PartyContext';
 import { TariffProvider } from '@/components/context/TariffContext';
 import { AwbProvider } from '@/components/context/AwbContext';
 import { AuthProvider } from '@/components/context/AuthContext';
+import { QuotaProvider } from '@/components/context/QuotaContext';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -32,7 +33,9 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
             <TariffProvider>
               <PartyProvider>
                 <BookingProvider>
-                  <AppLayout>{children}</AppLayout>
+                  <QuotaProvider>
+                    <AppLayout>{children}</AppLayout>
+                  </QuotaProvider>
                 </BookingProvider>
               </PartyProvider>
             </TariffProvider>
